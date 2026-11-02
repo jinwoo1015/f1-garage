@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { COMPOUNDS } from '../data/tyre-model'
-import { TYRE_COLOR, TYRE_LETTER, TYRE_NAME } from '../data/tyres'
+import { TYRE_COLOR, TYRE_NAME } from '../data/tyres'
 import type { Compound } from '../data/types'
 import { wheelFor } from './tyres3d'
 
@@ -18,14 +18,15 @@ export const slotWorld = (c: Compound, picked: boolean) => toWorld(slotLocal(COM
 /** Unit vector out of the rack's face, towards the viewer. */
 export const rackFacing = () => new THREE.Vector3(Math.sin(RACK.yaw), 0, Math.cos(RACK.yaw))
 
+// Editorial name plate: a mono index, the name in italic serif, a hairline in the compound colour.
 function plate(c: Compound) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160
   const x = cv.getContext('2d')!
-  x.fillStyle = '#0c0d12'; x.fillRect(0, 0, 256, 96)
-  x.strokeStyle = TYRE_COLOR[c]; x.lineWidth = 7; x.beginPath(); x.arc(48, 48, 28, 0, Math.PI * 2); x.stroke()
-  x.fillStyle = '#f2f5fa'; x.font = '800 30px "JetBrains Mono", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'
-  x.fillText(TYRE_LETTER[c], 48, 50)
-  x.textAlign = 'left'; x.font = '900 italic 34px "Titillium Web", sans-serif'; x.fillText(TYRE_NAME[c].toUpperCase(), 92, 50)
+  x.fillStyle = '#0b0b0e'; x.fillRect(0, 0, 512, 160)
+  x.fillStyle = 'rgba(243,239,232,.45)'; x.font = '400 26px "JetBrains Mono", monospace'; x.textBaseline = 'alphabetic'
+  x.fillText(`0${COMPOUNDS.indexOf(c) + 1}`, 28, 52)
+  x.fillStyle = '#f3efe8'; x.font = 'italic 76px "Instrument Serif", serif'; x.fillText(TYRE_NAME[c], 26, 128)
+  x.fillStyle = TYRE_COLOR[c]; x.fillRect(28, 146, 456, 3)
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
   return t
 }
@@ -34,7 +35,10 @@ interface Props { template: THREE.Group | null; picked: Compound; fitted: Compou
 
 export function TyreWall({ template, picked, fitted, active, onPick }: Props) {
   const wheels = useMemo(() => template && COMPOUNDS.map((c) => wheelFor(template, TYRE_COLOR[c])), [template])
-  const plates = useMemo(() => COMPOUNDS.map(plate), [])
+  // Canvas text needs the web fonts loaded first, or the plates fall back to a default face.
+  const [fonts, setFonts] = useState(false)
+  useEffect(() => { Promise.all(['italic 76px "Instrument Serif"', '26px "JetBrains Mono"'].map((f) => document.fonts.load(f))).finally(() => setFonts(true)) }, [])
+  const plates = useMemo(() => (fonts ? COMPOUNDS.map(plate) : []), [fonts])
   useEffect(() => () => plates.forEach((t) => t.dispose()), [plates])
   const slots = useRef<(THREE.Group | null)[]>([])
   const spin = useRef<(THREE.Group | null)[]>([])
@@ -66,7 +70,7 @@ export function TyreWall({ template, picked, fitted, active, onPick }: Props) {
           {/* axle peg and a coloured underglow per slot */}
           <mesh position={[(i - 2) * SLOT_GAP, WHEEL_Y, -0.02]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.045, 0.045, 0.2, 16]} /><meshStandardMaterial color="#9aa1ab" metalness={0.9} roughness={0.25} /></mesh>
           <mesh position={[(i - 2) * SLOT_GAP, 0.125, 0.7]}><boxGeometry args={[0.62, 0.01, 0.06]} /><meshBasicMaterial color={new THREE.Color(TYRE_COLOR[c]).multiplyScalar(c === fitted ? 3 : 0.8)} toneMapped={false} /></mesh>
-          <mesh position={[(i - 2) * SLOT_GAP, 0.29, 0.06]}><planeGeometry args={[0.8, 0.3]} /><meshBasicMaterial map={plates[i]} toneMapped={false} /></mesh>
+          {plates[i] && <mesh position={[(i - 2) * SLOT_GAP, 0.29, 0.06]}><planeGeometry args={[0.8, 0.25]} /><meshBasicMaterial map={plates[i]} toneMapped={false} /></mesh>}
           <group ref={(g) => { slots.current[i] = g }} position={slotLocal(i, false)}
             onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); setHover(c) }}
             onPointerOut={() => setHover((h) => (h === c ? null : h))}

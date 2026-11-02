@@ -9,12 +9,21 @@ npm run dev      # http://localhost:5180
 npm test
 ```
 
-- **Arena:** the car stands still, like a practice-arena idle. Drag to look around; the camera settles back.
-- **Circuits:** the strip at the bottom swaps the backdrop (landmarks for Las Vegas, Monaco, Singapore, Suzuka,
-  Silverstone and Monza; a generic skyline elsewhere). Track temperature is real OpenF1 race weather.
-- **Tyres:** click a tyre (or its hotspot). The camera turns to the tyre wall: five copies of the car's own front
-  wheel, one per compound. Pick one to pull it onto the turntable; **Fit** flies back to the car on that compound.
-  Pros, cons and ratings are Pirelli's descriptions; lap-time numbers come from a demo tyre model.
+Editorial direction after kodeimmersive.com: the circuit name in giant serif letters standing behind a still,
+studio-lit car; the city behind melts into depth-of-field blur; film grain; bracketed corner labels; one accent
+colour per circuit; numbered chapters you scroll through.
+
+- **Gate:** a loading counter, then `[ Enter ]`.
+- **001 Circuit:** hold and drag turns the car a little (it eases back). `[ ← ]` / `[ → ]` (or the arrow keys)
+  change circuit; the name rises out of the floor. Track temperature and conditions are real OpenF1 race weather.
+  The camera never orbits freely, so the empty side of the world stays out of shot.
+- **002 Tyres:** scrolling (or clicking a tyre) arcs the camera over to the tyre wall: five copies of the car's own
+  front wheel, one per compound. Pick one (list, wheel, or arrow keys) and it slides onto a turntable; **Fit** scrolls
+  back to the car on that compound. Pros, cons and ratings are Pirelli's descriptions; lap-time numbers come from a
+  demo tyre model.
+
+Fonts: Instrument Serif (SIL OFL 1.1, also in `public/fonts/` for the 3D title), Inter Tight and JetBrains Mono, from
+Google Fonts.
 
 ## Credits
 
