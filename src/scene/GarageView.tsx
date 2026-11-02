@@ -5,7 +5,7 @@ import { COMPOUNDS, tyrePerf } from '../data/tyre-model'
 import type { Compound } from '../data/types'
 import { NIGHT_RACES, racesAt, toConditions } from '../data/weather'
 import { TYRE_COLOR, TYRE_LETTER, TYRE_NAME } from '../data/tyres'
-import { CREDITS, LANDMARKS } from './Backdrops'
+import { CREDITS, LANDMARKS } from './places'
 import { Showroom, type Focus } from './Showroom'
 import { TYRE_INFO } from './tyre-info'
 

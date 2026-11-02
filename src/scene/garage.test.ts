@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { circuits } from '../data/circuits'
 import { COMPOUNDS } from '../data/tyre-model'
-import { CREDITS, LANDMARKS, paletteFor } from './Backdrops'
+import { CREDITS, LANDMARKS, paletteFor } from './places'
 import { TYRE_INFO } from './tyre-info'
 
 describe('garage content', () => {
