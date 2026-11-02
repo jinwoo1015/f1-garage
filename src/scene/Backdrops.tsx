@@ -385,11 +385,22 @@ function Singapore() {
   )
 }
 
+// Sakura groves: [angle, distance, height, yaw] for each copy of the cherry-tree pack.
+const SAKURA: [number, number, number, number][] = [[-22, 44, 9, 0.4], [-13, 62, 11, 2.1], [-30, 70, 10, 4], [4, 58, 9, 1.2], [-4, 90, 12, 3.3], [22, 75, 10, 5.1]]
+
 function Suzuka() {
   return (
     <>
-      <Spot a={14} r={120}><Wheel R={18} rim="#ffd9b0" glow={1.4} /></Spot>
-      <Spot a={-10} r={95}><Grandstand len={50} /></Spot>
+      {/* Suzuka Circuit's own Ferris wheel, in the amusement park inside the track */}
+      <Spot a={16} r={140}>
+        <Landmark name="ferris_wheel" height={55} glow={0.5}><Wheel R={18} rim="#ffd9b0" glow={1.4} /></Landmark>
+      </Spot>
+      {/* Shrine gate and lanterns right behind the car (Tsubaki Grand Shrine is in Suzuka city), a pagoda beyond */}
+      <Spot a={-11} r={30}><Landmark name="torii" height={9} /></Spot>
+      <Spot a={-5} r={22}><Landmark name="lanterns" height={1.8} glow={0.4} /></Spot>
+      <Spot a={4} r={160}><Landmark name="pagoda" height={42} glow={0.5} /></Spot>
+      {SAKURA.map(([a, r, h, yaw]) => <Spot key={`${a},${r}`} a={a} r={r}><Landmark name="sakura" height={h} yaw={yaw} /></Spot>)}
+      <Spot a={-34} r={110}><Grandstand len={50} /></Spot>
       <Forest n={420} r0={160} r1={300} seed="suzuka" color="#22392a" />
       <Mountains r={360} color="#33395e" h={[80, 140]} seed="suzuka-m" />
     </>
