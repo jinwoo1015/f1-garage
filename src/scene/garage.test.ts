@@ -1,4 +1,3 @@
-import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { circuits } from '../data/circuits'
 import { COMPOUNDS } from '../data/tyre-model'
@@ -22,7 +21,7 @@ describe('garage content', () => {
     }
   })
   it('every bundled landmark model has an on-screen credit (CC BY 4.0)', () => {
-    const files = readdirSync(new URL('../assets/landmarks/', import.meta.url)).filter((f) => f.endsWith('.glb'))
+    const files = Object.keys(import.meta.glob('../assets/landmarks/*.glb'))
     expect(Object.values(CREDITS).flat()).toHaveLength(files.length)
   })
 })
