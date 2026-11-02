@@ -20,12 +20,12 @@ p, h1, h2, ol, ul, dl, dd { margin: 0; padding: 0; }
 a { color: inherit; }
 
 .world { position: fixed !important; inset: 0; z-index: 0; }
-.world canvas { cursor: none; }
+body[data-ring='on'] .world canvas { cursor: none; }
 .garage > :not(.world) { position: fixed; z-index: 2; }
 .garage > .g-chapters { position: relative; }
 
 /* Corner chrome: uppercase grotesk, bracketed labels */
-.g-top { top: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 40px; align-items: center; padding: 22px 28px;
+.g-top { top: 0; left: 0; right: 0; z-index: 3 !important; background: linear-gradient(#050507 0%, rgba(5, 5, 7, .7) 55%, rgba(5, 5, 7, 0)); display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 40px; align-items: center; padding: 22px 28px;
   text-transform: uppercase; font-size: 12px; letter-spacing: .04em; pointer-events: none; }
 .g-top > :last-child { justify-self: end; }
 .g-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }

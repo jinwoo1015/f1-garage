@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useProgress } from '@react-three/drei'
 import * as THREE from 'three'
 import { circuits } from '../data/circuits'
@@ -56,12 +56,15 @@ export function GarageView() {
   useEffect(() => { setPlan((p) => ({ compounds: p.compounds, pits: idealPitLaps(circuit.race_laps, p.compounds.length - 1) })) }, [circuit])
 
   // The numbers every insight chapter reads. Demo models; seed 0 is the race the 004 replay shows.
-  const sim = useMemo(() => simulateRace(circuit, MY_ID, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  // Heavy numbers follow a deferred copy of the plan, so sliders and tyre chips respond before the re-simulation.
+  const calm = useDeferredValue(plan)
+  const sim = useMemo(() => simulateRace(circuit, MY_ID, calm.compounds, calm.pits, cond), [circuit, calm, cond])
   const rows = useMemo(() => positionsByLap(sim, MY_ID), [sim])
-  const mine = useMemo(() => outcome(circuit, MY_ID, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  const mine = useMemo(() => outcome(circuit, MY_ID, calm.compounds, calm.pits, cond), [circuit, calm, cond])
   const ranked = useMemo(() => rankStrategies(circuit, MY_ID, cond), [circuit, cond])
-  const pitWin = useMemo(() => pitWindow(circuit, MY_ID, plan.compounds, plan.pits, cond), [circuit, plan, cond])
-  const check = useMemo(() => simulate(circuit, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  const needWindow = chapter >= 4 // ~100 simulated races: only once you reach 005/006
+  const pitWin = useMemo(() => (needWindow ? pitWindow(circuit, MY_ID, calm.compounds, calm.pits, cond) : { points: [], best: 0 }), [needWindow, circuit, calm, cond])
+  const check = useMemo(() => simulate(circuit, calm.compounds, calm.pits, cond), [circuit, calm, cond])
   const order = useMemo(() => finishOrder(sim), [sim])
   const finish = order.findIndex((c) => c.driver.driver_id === MY_ID) + 1
   const podium: PodiumStep[] = order.slice(0, 3).map((c) => ({ code: c.driver.code, team: teamOf(c.driver).name, colour: teamOf(c.driver).colour, mine: c.driver.driver_id === MY_ID }))
@@ -88,7 +91,9 @@ export function GarageView() {
       if (el) {
         el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`
         const onUi = (e.target as Element).closest?.('button, a, aside, input, figure')
-        el.dataset.mode = onUi ? 'off' : stage.current.hoverTyre ? 'tyre' : stage.current.chapter < 0.4 ? 'drag' : 'off'
+        const mode = onUi ? 'off' : stage.current.hoverTyre ? 'tyre' : stage.current.chapter < 0.4 ? 'drag' : 'off'
+        el.dataset.mode = mode
+        document.body.dataset.ring = mode === 'off' ? '' : 'on' // the system pointer hides only while the ring stands in for it
       }
     }
     onScroll()
@@ -120,7 +125,7 @@ export function GarageView() {
   })
 
   const best = ranked[0]
-  const same = (o: Outcome) => o.signature === mine.signature && o.pitLaps.join() === plan.pits.join()
+  const same = (o: Outcome) => o.signature === mine.signature && o.pitLaps.join() === calm.pits.join()
   const options = [...ranked.slice(0, 4), ...(ranked.slice(0, 4).some(same) ? [] : [mine])]
     .sort((a, b) => a.avgTime - b.avgTime)
     .map((o) => ({ key: o.signature + o.pitLaps.join(), label: planLabel(o.compounds, o.pitLaps), delta: o.avgTime - best.avgTime, mine: same(o) || o === mine }))

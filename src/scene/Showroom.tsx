@@ -43,10 +43,11 @@ const smooth = (x: number) => { const t = THREE.MathUtils.clamp(x, 0, 1); return
 
 export function Showroom(p: Props) {
   const [degraded, degrade] = useState(false)
+  const [dpr, setDpr] = useState(1.25) // capped: large Retina canvases were the main cost; drops to 1 if frames slip
   const pal = paletteFor(p.circuitId)
   const dof = useRef<DepthOfFieldEffect>(null)
   return (
-    <Canvas className="world" shadows dpr={[1, 1.5]} camera={{ position: HOME.pos.toArray(), fov: 30, near: 0.1, far: 3000 }}
+    <Canvas className="world" shadows dpr={dpr} camera={{ position: HOME.pos.toArray(), fov: 30, near: 0.1, far: 3000 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}>
       <Exposure value={pal.exposure} />
       <fog attach="fog" args={[pal.horizon, pal.fog[0], pal.fog[1]]} />
@@ -60,13 +61,13 @@ export function Showroom(p: Props) {
         <Podium steps={p.podium} accent={pal.chart} />
       </Suspense>
       <TrackMap outline={p.outline} stage={p.stage} colour={pal.chart} />
-      <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={2} resolution={512} />
+      <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={2} resolution={256} />
       <Floor pal={pal} />
       <Backdrop key={p.circuitId} id={p.circuitId} />
 
-      <PerformanceMonitor onDecline={() => degrade(true)} />
+      <PerformanceMonitor onDecline={() => { degrade(true); setDpr(1) }} />
       {/* Moving light panels rendered live into the environment map: the streaks that sweep across the paint. */}
-      <Environment frames={degraded ? 1 : Infinity} resolution={256}>
+      <Environment frames={degraded ? 1 : Infinity} resolution={128}>
         <Lightformers pal={pal} />
       </Environment>
       <ScrollRig {...p} dof={dof} />
@@ -189,7 +190,7 @@ function Floor({ pal }: { pal: Palette }) {
   return (
     <mesh rotation-x={-Math.PI / 2}>
       <planeGeometry args={[1800, 1800]} />
-      <MeshReflectorMaterial blur={[400, 120]} resolution={1024} mixBlur={1} mixStrength={pal.night ? 30 : 12} roughness={0.9}
+      <MeshReflectorMaterial blur={[300, 100]} resolution={512} mixBlur={1} mixStrength={pal.night ? 30 : 12} roughness={0.9}
         depthScale={1.1} minDepthThreshold={0.4} maxDepthThreshold={1.4} color={pal.ground} metalness={0.6} mirror={0.6} />
     </mesh>
   )
@@ -234,10 +235,16 @@ function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick
     el.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
     return () => { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
   }, [gl, stage])
+  // The set is still, so the shadow maps (which redraw the 270k-triangle car) re-render only when the car turns,
+  // plus a slow refresh for anything else that settles (tyre wall, podium).
+  const frame = useRef(0)
+  useEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; return () => { gl.shadowMap.autoUpdate = true } }, [gl])
   useFrame((_, dt) => {
-    const d = drag.current
+    const d = drag.current, car = turn.current!
     if (!d.active && performance.now() - d.released > 1800) d.target *= Math.exp(-dt * 1.5)
-    turn.current!.rotation.y = THREE.MathUtils.lerp(turn.current!.rotation.y, CAR_YAW + d.target, 1 - Math.exp(-dt * 6))
+    const before = car.rotation.y
+    car.rotation.y = THREE.MathUtils.lerp(before, CAR_YAW + d.target, 1 - Math.exp(-dt * 6))
+    if (Math.abs(car.rotation.y - before) > 1e-4 || ++frame.current % 45 === 0) gl.shadowMap.needsUpdate = true
   })
 
   return (
@@ -296,7 +303,7 @@ function ScrollRig({ stage, preview, panelPx, hotspot, dof }: Props & { dof: Ref
     const shots: Shot[] = [
       { pos: HOME.pos, look: HOME.look, side: 0 },
       { pos: wheel.clone().addScaledVector(rackFacing(), 4.4).add(v(0, 0.45, 0)), look: wheel, side: 0.5 },
-      { pos: v(-10.6, 0.9, 4.4), look: v(0, 0.45, 0.2), side: 0.5 },
+      { pos: v(10.4, 0.9, 3.4), look: v(0, 0.45, 0.2), side: 0.5 }, // the car's far side: the move from the wall stays clear of the rack
       { pos: v(0, 21, 1.4), look: v(0, 0, 0.2), side: 0 }, // near top-down: the map fills the frame, the tyre rack stays out
       { pos: PODIUM.clone().add(v(0.3, 2.2, 10.6)), look: PODIUM.clone().add(v(0, 1.0, 0)), side: 0.5 },
       { pos: PODIUM.clone().add(v(3.6, 1.3, 6.4)), look: PODIUM.clone().add(v(-0.4, 0.9, 0)), side: 0.5 },
