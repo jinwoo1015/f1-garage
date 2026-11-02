@@ -270,25 +270,10 @@ function VegasSphere({ R = 16 }) {
 }
 
 function Vegas() {
-  const k = useContext(KitCtx)
   return (
     <>
       <Spot a={15} r={210}><VegasSphere R={22} /></Spot>
-      {/* Luxor pyramid with its sky beam */}
-      <Spot a={-3} r={250}>
-        <Landmark name="luxor" height={40} glow={0.6}>
-          <mesh position-y={15} rotation-y={Math.PI / 4}><coneGeometry args={[26, 30, 4]} /><meshStandardMaterial color="#0c0d10" metalness={0.9} roughness={0.15} /></mesh>
-        </Landmark>
-        <mesh position-y={330}><cylinderGeometry args={[0.8, 1.6, 600, 12, 1, true]} /><meshBasicMaterial color="#cfe3ff" transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
-      </Spot>
-      {/* Paris Las Vegas' Eiffel Tower */}
-      <Spot a={2} r={185}>
-        <Landmark name="eiffel" height={52} glow={0.8}>
-          <mesh position-y={24}><coneGeometry args={[11, 48, 4, 14, true]} /><meshBasicMaterial color={new THREE.Color('#ffcf7a').multiplyScalar(1.6)} wireframe toneMapped={false} /></mesh>
-          {[12, 26].map((y) => <mesh key={y} position-y={y} material={k.glow('#ffcf7a', 1.4)}><boxGeometry args={[18 - y * 0.35, 0.8, 18 - y * 0.35]} /></mesh>)}
-        </Landmark>
-      </Spot>
-      {/* Bellagio and its fountains; the sign right behind the car says where we are */}
+      {/* Two models only (frame rate): Bellagio across the Strip, and the sign right behind the car says where we are */}
       <Spot a={-17} r={310}><Landmark name="bellagio" height={52} glow={0.6} /></Spot>
       <Spot a={-9} r={34}><Landmark name="vegas_sign" height={8} glow={0.5} /></Spot>
       <Skyline a0={-92} a1={92} r0={240} r1={380} n={60} h0={22} h1={72} colors={['#1d2230', '#2b2433', '#3a3326', '#232a2a']} seed="vegas"
@@ -354,9 +339,6 @@ function Singapore() {
   )
 }
 
-// Sakura groves: [angle, distance, height, yaw] for each copy of the cherry-tree pack.
-const SAKURA: [number, number, number, number][] = [[-22, 44, 9, 0.4], [-13, 62, 11, 2.1], [-30, 70, 10, 4], [4, 58, 9, 1.2], [-4, 90, 12, 3.3], [22, 75, 10, 5.1]]
-
 function Suzuka() {
   return (
     <>
@@ -364,11 +346,8 @@ function Suzuka() {
       <Spot a={16} r={140}>
         <Landmark name="ferris_wheel" height={44} glow={0.5}><Wheel R={18} rim="#ffd9b0" glow={1.4} /></Landmark>
       </Spot>
-      {/* Shrine gate and lanterns right behind the car (Tsubaki Grand Shrine is in Suzuka city), a pagoda beyond */}
+      {/* Shrine gate right behind the car (Tsubaki Grand Shrine is in Suzuka city); two models only, for frame rate */}
       <Spot a={-13} r={46}><Landmark name="torii" height={8} /></Spot>
-      <Spot a={-5} r={22}><Landmark name="lanterns" height={1.8} glow={0.4} /></Spot>
-      <Spot a={4} r={160}><Landmark name="pagoda" height={42} glow={0.5} /></Spot>
-      {SAKURA.map(([a, r, h, yaw]) => <Spot key={`${a},${r}`} a={a} r={r}><Landmark name="sakura" height={h} yaw={yaw} /></Spot>)}
       <Spot a={-34} r={110}><Grandstand len={50} /></Spot>
       <Mountains r={360} color="#33395e" h={[80, 140]} seed="suzuka-m" />
     </>

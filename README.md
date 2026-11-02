@@ -47,15 +47,14 @@ by Dave Love (https://sketchfab.com/Tyler_Dave), CC BY 4.0. The credit must stay
 
 Las Vegas landmarks, all CC BY 4.0 (licences in `public/models/*-LICENSE.txt`):
 "Las Vegas Sign" by sipulitrade (https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af);
-"Bellagio, Las Vegas (night lit)", "Luxor, Las Vegas (night lit)" and "Eiffel Tower (night lit)" by Dimiter
-(https://sketchfab.com/Dimitera). The Sphere is drawn in code.
+"Bellagio, Las Vegas (night lit)" by Dimiter (https://sketchfab.com/Dimitera). The Sphere is drawn in code.
 
-Suzuka landmarks, all CC BY 4.0: "Ferris wheel" by PureUgliness, "Japanese Temple" by galaxxxy,
-"Japanese Torii gate Game Asset" by Bazylonator, "Cherry Blossom Trees" by Jagobo and "Japanese stone lanterns"
-by patrakeevasveta (links in `src/scene/places.ts`). Mount Fuji is left out on purpose: it isn't visible from Suzuka.
+Suzuka landmarks, both CC BY 4.0: "Ferris wheel" by PureUgliness and "Japanese Torii gate Game Asset" by
+Bazylonator (links in `src/scene/places.ts`). Mount Fuji is left out on purpose: it isn't visible from Suzuka.
 
 Models are compressed from the Sketchfab glTF downloads in `models-src/<name>/` (not in git) with `npm run models`:
 the car to `public/models/`, landmarks to `src/assets/landmarks/<name>.glb`, which the scene picks up by name.
+Each circuit keeps two landmark models for frame rate; the script lists the ones it builds.
 
 To rebuild `public/models/sf26.glb` from the Sketchfab glTF download in `models-src/sf26/` (not in git):
 

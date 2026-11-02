@@ -4,6 +4,8 @@ import { ContactShadows, Environment, Float, Lightformer, MeshReflectorMaterial,
 import { Bloom, DepthOfField, EffectComposer, Noise, SMAA, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, type DepthOfFieldEffect } from 'postprocessing'
 import * as THREE from 'three'
+import { teamOf } from '../data/grid'
+import { stateAt, type RaceSim } from '../data/mock-race'
 import { TYRE_COLOR } from '../data/tyres'
 import type { Compound } from '../data/types'
 import { Backdrop } from './Backdrops'
@@ -17,7 +19,7 @@ export interface Stage {
   hold: number // in the current section, the share of its scroll the camera holds before moving on (the race scrubs)
   pointer: THREE.Vector2 // -1..1, for a little parallax
   hoverTyre: boolean
-  lapFrac: number // where your car is round the lap during the race scrub, 0..1
+  raceT: number // race clock in seconds during the race scrub
 }
 export interface PodiumStep { code: string; team: string; colour: string; mine: boolean }
 interface Props {
@@ -26,7 +28,8 @@ interface Props {
   stage: MutableRefObject<Stage>
   hotspot: RefObject<HTMLElement | null> // DOM label pinned to the front tyre
   onTyres: () => void; onPick: (c: Compound) => void
-  outline: [number, number][] // circuit map, normalised -1..1
+  sim: RaceSim; myId: string // the replayed race: every car runs the floor map in 004
+  tag: RefObject<HTMLElement | null> // DOM label pinned to your car's dot on the map
   podium: PodiumStep[] // top three of the replayed race
 }
 
@@ -60,7 +63,7 @@ export function Showroom(p: Props) {
         <Title key={p.title} text={p.title} night={pal.night} stage={p.stage} />
         <Podium steps={p.podium} accent={pal.chart} />
       </Suspense>
-      <TrackMap outline={p.outline} stage={p.stage} colour={pal.chart} />
+      <TrackMap sim={p.sim} myId={p.myId} stage={p.stage} tag={p.tag} colour={pal.chart} />
       <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={2} resolution={256} />
       <Floor pal={pal} />
       <Backdrop key={p.circuitId} id={p.circuitId} />
@@ -118,10 +121,14 @@ function Title({ text, night, stage }: { text: string; night: boolean; stage: Mu
   )
 }
 
-// 004: the circuit drawn on the showroom floor around the car, and a dot running your race as you scroll.
+// 004: the circuit drawn on the showroom floor around the car, and the whole field running your race as you scroll:
+// a dot per car in its team colour, yours larger with a label.
 const MAP_R = 4.4 // metres from the car to the edge of the map
-function TrackMap({ outline, stage, colour }: { outline: [number, number][]; stage: MutableRefObject<Stage>; colour: string }) {
-  const group = useRef<THREE.Group>(null), dot = useRef<THREE.Mesh>(null), mat = useRef<THREE.LineBasicMaterial>(null)
+const MY_DOT = 0.13, RIVAL_DOT = 0.07
+function TrackMap({ sim, myId, stage, tag, colour }: { sim: RaceSim; myId: string; stage: MutableRefObject<Stage>; tag: RefObject<HTMLElement | null>; colour: string }) {
+  const group = useRef<THREE.Group>(null), dot = useRef<THREE.Mesh>(null), rivals = useRef<THREE.InstancedMesh>(null), mat = useRef<THREE.LineBasicMaterial>(null)
+  const { camera, size } = useThree()
+  const outline = sim.circuit.outline
   const { points, lengths, total } = useMemo(() => {
     const pts = outline.map(([x, z]) => new THREE.Vector3(x * MAP_R, 0.02, z * MAP_R))
     if (pts.length) pts.push(pts[0].clone())
@@ -132,21 +139,47 @@ function TrackMap({ outline, stage, colour }: { outline: [number, number][]; sta
   const geo = useMemo(() => new THREE.BufferGeometry().setFromPoints(points), [points])
   useEffect(() => () => geo.dispose(), [geo])
   const glow = useMemo(() => new THREE.Color(colour).multiplyScalar(2.2), [colour])
+  const me = sim.cars.find((c) => c.driver.driver_id === myId)!
+  const others = useMemo(() => sim.cars.filter((c) => c !== me), [sim, me])
+  const myColour = useMemo(() => new THREE.Color(teamOf(me.driver).colour).multiplyScalar(1.6), [me])
+  useEffect(() => {
+    const m = rivals.current
+    if (!m) return
+    others.forEach((c, i) => m.setColorAt(i, new THREE.Color(teamOf(c.driver).colour)))
+    if (m.instanceColor) m.instanceColor.needsUpdate = true
+  }, [others])
+  const at = (frac: number, out: THREE.Vector3) => {
+    const d = frac * total
+    let i = 1
+    while (i < lengths.length - 1 && lengths[i] < d) i++
+    const f = (d - lengths[i - 1]) / Math.max(1e-6, lengths[i] - lengths[i - 1])
+    return out.lerpVectors(points[i - 1], points[i], THREE.MathUtils.clamp(f, 0, 1))
+  }
+  const tmp = useMemo(() => ({ p: new THREE.Vector3(), m: new THREE.Matrix4() }), [])
   useFrame(() => {
     const c = stage.current.chapter, show = smooth((c - 2.45) / 0.4) * (1 - smooth((c - 3.85) / 0.3))
     group.current!.visible = show > 0.01
     if (mat.current) mat.current.opacity = show
-    const d = stage.current.lapFrac * total
-    let i = 1
-    while (i < lengths.length - 1 && lengths[i] < d) i++
-    const f = (d - lengths[i - 1]) / Math.max(1e-6, lengths[i] - lengths[i - 1])
-    if (points.length > 1) dot.current!.position.lerpVectors(points[i - 1], points[i], THREE.MathUtils.clamp(f, 0, 1))
+    if (tag.current) tag.current.style.opacity = String(show)
+    if (show <= 0.01 || points.length < 2) return
+    const t = stage.current.raceT, L = sim.lapLength
+    const frac = (car: typeof me) => { const a = stateAt(car, t).a; return (((a % L) + L) % L) / L }
+    at(frac(me), dot.current!.position)
+    others.forEach((car, i) => rivals.current!.setMatrixAt(i, tmp.m.makeTranslation(at(frac(car), tmp.p))))
+    rivals.current!.instanceMatrix.needsUpdate = true
+    if (tag.current) {
+      const q = tmp.p.copy(dot.current!.position).project(camera)
+      tag.current.style.transform = `translate(${((q.x + 1) / 2) * size.width}px, ${((1 - q.y) / 2) * size.height}px) translate(-50%, calc(-100% - 10px))`
+    }
   })
   return (
     <group ref={group} visible={false}>
       <lineLoop geometry={geo}><lineBasicMaterial ref={mat} color={glow} transparent toneMapped={false} /></lineLoop>
       {points[0] && <mesh position={points[0]}><boxGeometry args={[0.04, 0.02, 0.5]} /><meshBasicMaterial color="#f3efe8" toneMapped={false} /></mesh>}
-      <mesh ref={dot}><sphereGeometry args={[0.12, 20, 14]} /><meshBasicMaterial color={glow} toneMapped={false} /></mesh>
+      <instancedMesh ref={rivals} args={[undefined, undefined, others.length]} key={others.length}>
+        <sphereGeometry args={[RIVAL_DOT, 12, 8]} /><meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      <mesh ref={dot} renderOrder={1}><sphereGeometry args={[MY_DOT, 20, 14]} /><meshBasicMaterial color={myColour} toneMapped={false} /></mesh>
     </group>
   )
 }

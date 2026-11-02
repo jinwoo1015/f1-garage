@@ -31,14 +31,9 @@ export const CREDITS: Record<string, Credit[]> = {
   vegas: [
     { title: 'Las Vegas Sign', url: 'https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af', author: 'sipulitrade', authorUrl: 'https://sketchfab.com/sipulitrader' },
     { title: 'Bellagio, Las Vegas (night lit)', url: 'https://sketchfab.com/3d-models/bellagio-las-vegas-night-lit-dcbb36f96feb4dbebf665653e910dfbc', ...DIMITER },
-    { title: 'Luxor, Las Vegas (night lit)', url: 'https://sketchfab.com/3d-models/luxor-las-vegas-night-lit-7517e308471140bf86e9220d2e12dbfe', ...DIMITER },
-    { title: 'Eiffel Tower (night lit)', url: 'https://sketchfab.com/3d-models/eiffel-tower-night-lit-ba8a39a7219447a0b734a3d17b076d4f', ...DIMITER },
   ],
   suzuka: [
     { title: 'Ferris wheel', url: 'https://sketchfab.com/3d-models/ferris-wheel-675ab80b477b40f280b7311f81fee730', author: 'PureUgliness', authorUrl: 'https://sketchfab.com/PureUgliness' },
-    { title: 'Japanese Temple', url: 'https://sketchfab.com/3d-models/japanese-temple-5917e267ca3e48ac8a27f9ec5809fc29', author: 'galaxxxy', authorUrl: 'https://sketchfab.com/galaxxxy' },
     { title: 'Japanese Torii gate Game Asset', url: 'https://sketchfab.com/3d-models/japanese-torii-gate-game-asset-e12d2fa1b2b94928b8b87cb7787e2462', author: 'Bazylonator', authorUrl: 'https://sketchfab.com/Bazylonator' },
-    { title: 'Cherry Blossom Trees', url: 'https://sketchfab.com/3d-models/cherry-blossom-trees-f69be55d2e4f4f73b568ebb185bd8496', author: 'Jagobo', authorUrl: 'https://sketchfab.com/Jagobo' },
-    { title: 'Japanese stone lanterns', url: 'https://sketchfab.com/3d-models/japanese-stone-lanterns-bc153f0de79442289c449141834703c0', author: 'patrakeevasveta', authorUrl: 'https://sketchfab.com/patrakeevasveta' },
   ],
 }
