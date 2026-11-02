@@ -31,9 +31,9 @@ function plate(c: Compound) {
   return t
 }
 
-interface Props { template: THREE.Group | null; picked: Compound; fitted: Compound; active: boolean; onPick: (c: Compound) => void }
+interface Props { template: THREE.Group | null; picked: Compound; fitted: Compound; active: boolean; hidden?: boolean; onPick: (c: Compound) => void }
 
-export function TyreWall({ template, picked, fitted, active, onPick }: Props) {
+export function TyreWall({ template, picked, fitted, active, hidden, onPick }: Props) {
   const wheels = useMemo(() => template && COMPOUNDS.map((c) => wheelFor(template, TYRE_COLOR[c])), [template])
   // Canvas text needs the web fonts loaded first, or the plates fall back to a default face.
   const [fonts, setFonts] = useState(false)
@@ -59,7 +59,7 @@ export function TyreWall({ template, picked, fitted, active, onPick }: Props) {
   })
 
   return (
-    <group position={RACK.pos} rotation-y={RACK.yaw}>
+    <group position={RACK.pos} rotation-y={RACK.yaw} visible={!hidden}>
       {/* Backboard, plinth, LED crown */}
       <mesh position={[0, 1.15, -0.1]} receiveShadow><boxGeometry args={[5.3, 2.3, 0.12]} /><meshStandardMaterial color="#14151b" metalness={0.75} roughness={0.38} /></mesh>
       <mesh position={[0, 0.06, 0.25]} receiveShadow castShadow><boxGeometry args={[5.5, 0.12, 0.95]} /><meshStandardMaterial color="#1b1c22" metalness={0.6} roughness={0.45} /></mesh>

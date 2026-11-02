@@ -2,62 +2,112 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useProgress } from '@react-three/drei'
 import * as THREE from 'three'
 import { circuits } from '../data/circuits'
-import { COMPOUNDS, tyrePerf } from '../data/tyre-model'
-import type { Compound } from '../data/types'
+import { DRIVERS, teamOf } from '../data/grid'
+import { pitWindow, positionsByLap } from '../data/insights'
+import { finishOrder, simulateRace, stateAt } from '../data/mock-race'
+import { idealPitLaps, signature, simulate } from '../data/mock-simulator'
+import { outcome, rankStrategies, RUNS, type Outcome } from '../data/strategy-options'
+import { bestFor, COMPOUNDS, tyrePerf, type Conditions } from '../data/tyre-model'
+import type { Circuit, Compound } from '../data/types'
 import { NIGHT_RACES, racesAt, toConditions } from '../data/weather'
 import { TYRE_COLOR, TYRE_LETTER, TYRE_NAME } from '../data/tyres'
+import { DeltaBars, Histogram, PositionChart, WindowChart } from './charts'
 import { CREDITS, LANDMARKS, paletteFor } from './places'
-import { Showroom, type Stage } from './Showroom'
+import { Showroom, type PodiumStep, type Stage } from './Showroom'
 import { TYRE_INFO } from './tyre-info'
 
 const PANEL = 440
 // Landmark circuits first: they are the showcase.
 const ORDER = [...circuits].sort((a, b) => Number(!(a.circuit_id in LANDMARKS)) - Number(!(b.circuit_id in LANDMARKS)))
-const CHAPTERS = ['Circuit', 'Tyres']
+const CHAPTERS = ['Circuit', 'Tyres', 'Strategy', 'Race', 'Result', 'Options']
+const RACE = 3, RACE_HOLD = 0.78 // the race chapter is tall: the first 78% of its scroll scrubs the race, then the camera moves on
+const MY_ID = 'hamilton' // the SF-26 model wears #44
+const me = DRIVERS.find((d) => d.driver_id === MY_ID)!
 const pad = (n: number, w = 2) => String(n).padStart(w, '0')
-const toChapter = (i: number) => window.scrollTo({ top: i * window.innerHeight, behavior: 'smooth' })
+const pct = (x: number) => `${Math.round(x * 100)}%`
+const planLabel = (compounds: Compound[], pits: number[]) => `${signature(compounds)}${pits.length ? ` · L${pits.join(' · L')}` : ''}`
+
+/** A sensible plan for n stops that starts on `first`: dry races alternate to a different slick, wet races stay on wets. */
+function planFor(circuit: Circuit, first: Compound, n: number, cond: Conditions) {
+  const wet = bestFor(cond) !== 'SLICK'
+  const order: Compound[] = wet ? ['INTERMEDIATE', 'INTERMEDIATE', 'INTERMEDIATE'] : (['HARD', 'MEDIUM', 'SOFT'] as Compound[]).filter((c) => c !== first)
+  const compounds = [first, ...Array.from({ length: n }, (_, i) => order[i % order.length])]
+  return { compounds, pits: idealPitLaps(circuit.race_laps, n) }
+}
 
 export function GarageView() {
   const [ci, setCi] = useState(() => ORDER.findIndex((c) => c.circuit_id === 'vegas'))
-  const [compound, setCompound] = useState<Compound>('SOFT')
-  const [preview, setPreview] = useState<Compound>('SOFT')
-  const [chapter, setChapter] = useState(0)
-  const [entered, setEntered] = useState(false)
   const circuit = ORDER[ci], pal = paletteFor(circuit.circuit_id)
   const races = useMemo(() => racesAt(circuit.circuit_id), [circuit])
-  const w = races[0], cond = toConditions(w)
-  const stage = useRef<Stage>({ chapter: 0, pointer: new THREE.Vector2(), hoverTyre: false })
+  const w = races[0]
+  const cond = useMemo(() => toConditions(w), [w])
+  const [plan, setPlan] = useState(() => planFor(circuit, 'SOFT', 1, cond))
+  const compound = plan.compounds[0]
+  const [preview, setPreview] = useState<Compound>('SOFT')
+  const [chapter, setChapter] = useState(0)
+  const [lap, setLap] = useState(1)
+  const [entered, setEntered] = useState(false)
+  const stage = useRef<Stage>({ chapter: 0, hold: 0, pointer: new THREE.Vector2(), hoverTyre: false, lapFrac: 0 })
+  const sections = useRef<(HTMLElement | null)[]>([])
   const hotspot = useRef<HTMLButtonElement>(null)
   const cursor = useRef<HTMLDivElement>(null)
 
-  // Scroll drives the 3D camera through the stage ref; React only hears about whole chapters.
+  // New circuit: same tyres and stop count, pit laps re-spaced for its race distance.
+  useEffect(() => { setPlan((p) => ({ compounds: p.compounds, pits: idealPitLaps(circuit.race_laps, p.compounds.length - 1) })) }, [circuit])
+
+  // The numbers every insight chapter reads. Demo models; seed 0 is the race the 004 replay shows.
+  const sim = useMemo(() => simulateRace(circuit, MY_ID, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  const rows = useMemo(() => positionsByLap(sim, MY_ID), [sim])
+  const mine = useMemo(() => outcome(circuit, MY_ID, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  const ranked = useMemo(() => rankStrategies(circuit, MY_ID, cond), [circuit, cond])
+  const pitWin = useMemo(() => pitWindow(circuit, MY_ID, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  const check = useMemo(() => simulate(circuit, plan.compounds, plan.pits, cond), [circuit, plan, cond])
+  const order = useMemo(() => finishOrder(sim), [sim])
+  const finish = order.findIndex((c) => c.driver.driver_id === MY_ID) + 1
+  const podium: PodiumStep[] = order.slice(0, 3).map((c) => ({ code: c.driver.code, team: teamOf(c.driver).name, colour: teamOf(c.driver).colour, mine: c.driver.driver_id === MY_ID }))
+  const myCar = sim.cars.find((c) => c.driver.driver_id === MY_ID)!
+
+  // Scroll -> section index + fraction. The 3D camera reads it every frame through the stage ref; React hears whole
+  // chapters and, during the race, whole laps.
   useEffect(() => {
     const onScroll = () => {
-      const c = THREE.MathUtils.clamp(window.scrollY / window.innerHeight, 0, CHAPTERS.length - 1)
-      stage.current.chapter = c
-      setChapter(Math.round(c))
+      const y = window.scrollY, tops = sections.current.map((el) => el?.offsetTop ?? 0)
+      let i = 0
+      while (i < tops.length - 1 && y >= tops[i + 1]) i++
+      const f = i < tops.length - 1 ? THREE.MathUtils.clamp((y - tops[i]) / (tops[i + 1] - tops[i]), 0, 1) : 0
+      Object.assign(stage.current, { chapter: i + f, hold: i === RACE ? RACE_HOLD : 0 })
+      setChapter(i === RACE ? (f > 0.92 ? i + 1 : i) : f > 0.5 ? i + 1 : i)
+      const race = i < RACE ? 0 : i === RACE ? Math.min(1, f / RACE_HOLD) : 1
+      const s = stateAt(myCar, race * myCar.finishTime), L = sim.lapLength
+      stage.current.lapFrac = (((s.a % L) + L) % L) / L
+      setLap(Math.min(sim.laps, Math.max(1, Math.floor(s.a / L) + (race >= 1 ? 0 : 1))))
     }
     const onMove = (e: PointerEvent) => {
       stage.current.pointer.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2)
       const el = cursor.current
       if (el) {
         el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`
-        const onUi = (e.target as Element).closest?.('button, a, aside')
+        const onUi = (e.target as Element).closest?.('button, a, aside, input, figure')
         el.dataset.mode = onUi ? 'off' : stage.current.hoverTyre ? 'tyre' : stage.current.chapter < 0.4 ? 'drag' : 'off'
       }
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('pointermove', onMove)
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('pointermove', onMove) }
-  }, [])
+  }, [sim, myCar])
 
+  const toChapter = (i: number) => window.scrollTo({ top: sections.current[i]?.offsetTop ?? 0, behavior: 'smooth' })
   const openTyres = useCallback(() => { setPreview(compound); toChapter(1) }, [compound])
   const step = (d: number) => setCi((i) => (i + d + ORDER.length) % ORDER.length)
-  const fit = () => { setCompound(preview); toChapter(0) }
+  const fit = () => { setPlan((p) => ({ ...p, compounds: [preview, ...p.compounds.slice(1)] })); toChapter(0) }
+  const setStops = (n: number) => setPlan((p) => planFor(circuit, p.compounds[0], n, cond))
+  const setStint = (i: number, c: Compound) => setPlan((p) => ({ ...p, compounds: p.compounds.map((x, j) => (j === i ? c : x)) }))
+  const setPit = (i: number, lapN: number) => setPlan((p) => ({ ...p, pits: p.pits.map((x, j) => (j === i ? lapN : x)) }))
+  const raceIt = (o: Outcome) => { setPlan({ compounds: o.compounds, pits: o.pitLaps }); toChapter(RACE) }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!entered) return
+      if (!entered || (e.target as Element).closest?.('input')) return
       if (chapter === 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step(e.key === 'ArrowRight' ? 1 : -1)
       else if (chapter === 1 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault()
@@ -69,17 +119,28 @@ export function GarageView() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  return (
-    <div className={`garage ch-${chapter} ${entered ? 'entered' : ''}`} style={{ ['--accent' as string]: pal.accent }}>
-      <Showroom circuitId={circuit.circuit_id} title={circuit.name} compound={compound} preview={preview} tyresActive={chapter === 1}
-        panelPx={PANEL} stage={stage} hotspot={hotspot} onTyres={openTyres} onPick={(c) => { setPreview(c); toChapter(1) }} />
+  const best = ranked[0]
+  const same = (o: Outcome) => o.signature === mine.signature && o.pitLaps.join() === plan.pits.join()
+  const options = [...ranked.slice(0, 4), ...(ranked.slice(0, 4).some(same) ? [] : [mine])]
+    .sort((a, b) => a.avgTime - b.avgTime)
+    .map((o) => ({ key: o.signature + o.pitLaps.join(), label: planLabel(o.compounds, o.pitLaps), delta: o.avgTime - best.avgTime, mine: same(o) || o === mine }))
+  const placeGain = mine.avgPos - best.avgPos, timeGain = mine.avgTime - best.avgTime
+  const tied = same(best) || (placeGain < 0.2 && Math.abs(timeGain) < 1)
+  const now = rows[Math.max(0, lap - 1)]
+  const stop = myCar.stops.find((s) => s.lap === lap || s.lap === lap - 1)
+  const spread = chapter === 1 || chapter === 2 || chapter >= 4
 
-      {/* Corner chrome */}
+  return (
+    <div className={`garage ch-${chapter} ${spread ? 'spread-on' : ''} ${entered ? 'entered' : ''}`} style={{ ['--accent' as string]: pal.accent, ['--chart' as string]: pal.chart }}>
+      <Showroom circuitId={circuit.circuit_id} title={circuit.name} compound={compound} preview={preview} tyresActive={chapter === 1} racing={chapter === RACE}
+        panelPx={PANEL} stage={stage} hotspot={hotspot} onTyres={openTyres} onPick={(c) => { setPreview(c); toChapter(1) }}
+        outline={circuit.outline} podium={podium} />
+
       <header className="g-top">
         <span className="g-brand"><img src="/f1-logo.svg" alt="F1" /> Garage</span>
         <span className="g-bracket">[ {pad(chapter + 1, 3)} · {CHAPTERS[chapter]} ]</span>
-        <span className="g-bracket">[ {pad(ci + 1)} / {ORDER.length} ]</span>
-        <span className="g-bracket dim">[ Prototype ]</span>
+        <span className="g-bracket">[ {circuit.name} · {planLabel(plan.compounds, plan.pits)} ]</span>
+        <span className="g-bracket dim">[ Prototype · demo model ]</span>
       </header>
 
       <button ref={hotspot} className="g-pin" onClick={openTyres} style={{ ['--tyre' as string]: TYRE_COLOR[compound] }}>
@@ -89,7 +150,7 @@ export function GarageView() {
 
       <main className="g-chapters">
         {/* 001 Circuit. The name itself is 3D, standing behind the car. */}
-        <section className="g-ch" aria-label="Circuit">
+        <section ref={(el) => { sections.current[0] = el }} className="g-ch" aria-label="Circuit">
           <div className="g-foot">
             <div className="g-facts" key={circuit.circuit_id}>
               <p className="g-kicker">001 — {NIGHT_RACES.has(circuit.circuit_id) ? 'Night race' : 'Day race'}</p>
@@ -110,11 +171,11 @@ export function GarageView() {
           </div>
         </section>
 
-        {/* 002 Tyres. The camera has arced over to the wall; the panel reads like an editorial spread. */}
-        <section className="g-ch" aria-label="Tyres">
+        {/* 002 Tyres. The camera has arced over to the wall. */}
+        <section ref={(el) => { sections.current[1] = el }} className="g-ch" aria-label="Tyres">
           <aside className="g-spread" style={{ width: PANEL }}>
             <div className="g-head"><span className="g-num">002</span><span className="g-word">Tyres</span></div>
-            <ol className="g-list" role="listbox" aria-label="Compound">
+            <ol className="g-list" role="listbox" aria-label="Starting compound">
               {COMPOUNDS.map((c, i) => (
                 <li key={c}>
                   <button role="option" aria-selected={c === preview} onClick={() => setPreview(c)} style={{ ['--tyre' as string]: TYRE_COLOR[c] }}>
@@ -125,8 +186,81 @@ export function GarageView() {
             </ol>
             <TyreDetail c={preview} circuit={circuit.name} laps={circuit.race_laps} cond={cond} hasData={!!w} />
             <button className="g-fit" disabled={preview === compound} onClick={fit}>
-              {preview === compound ? '[ Fitted ]' : `[ Fit ${TYRE_NAME[preview]} ]`}
+              {preview === compound ? '[ Fitted · scroll for strategy ↓ ]' : `[ Fit ${TYRE_NAME[preview]} ]`}
             </button>
+          </aside>
+        </section>
+
+        {/* 003 Strategy. Stops, pit laps and the tyre for each stint; the verdict updates as you plan. */}
+        <section ref={(el) => { sections.current[2] = el }} className="g-ch" aria-label="Strategy">
+          <aside className="g-spread" style={{ width: PANEL }}>
+            <div className="g-head"><span className="g-num">003</span><span className="g-word">Strategy</span></div>
+            <div className="g-row">
+              <span className="g-label">Stops</span>
+              <div className="g-seg" role="group" aria-label="Number of stops">
+                {[1, 2, 3].map((n) => <button key={n} aria-pressed={plan.pits.length === n} onClick={() => setStops(n)}>[ {n} ]</button>)}
+              </div>
+            </div>
+            <Stints circuit={circuit} compounds={plan.compounds} pits={plan.pits} onStint={setStint} onPit={setPit} />
+            <div className="g-here">
+              <div><b>P{mine.avgPos.toFixed(1)}</b><span>expected finish</span></div>
+              <div><b>{pct(mine.podium)}</b><span>podium chance</span></div>
+            </div>
+            <small className="g-ctx">{RUNS} simulated races · {tied ? 'matches the best plan found' : `best found: ${planLabel(best.compounds, best.pitLaps)}`}</small>
+            {check.notes.length > 0 && <ul className="g-notes">{check.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+            <button className="g-fit" disabled={!check.valid} onClick={() => toChapter(RACE)}>{check.valid ? '[ Run the race ↓ ]' : '[ Not a legal plan ]'}</button>
+          </aside>
+        </section>
+
+        {/* 004 Race. Scrolling scrubs the replay: the dot runs the map on the floor, the counters and chart follow. */}
+        <section ref={(el) => { sections.current[3] = el }} className="g-ch g-race" aria-label="Race">
+          <div className="g-sticky">
+            <p className="g-kicker">004 — Race · {me.code} · {teamOf(me).name}</p>
+            <div className="g-lap"><b>{pad(lap)}</b><span>/ {sim.laps}</span></div>
+            <div className="g-now">
+              <div><small>Position</small><b>P{now?.pos ?? '—'}</b></div>
+              <div><small>Tyre</small><b style={{ ['--tyre' as string]: TYRE_COLOR[now?.compound ?? compound] }}><i />{TYRE_NAME[now?.compound ?? compound]}</b></div>
+              <div><small>Event</small><b className="ev">{lap === 1 ? 'Lights out' : stop ? `Pit stop · ${stop.stationary.toFixed(1)} s` : lap >= sim.laps ? 'Chequered flag' : '—'}</b></div>
+            </div>
+            <div className="g-trace">
+              <small className="g-ctx">Position by lap · ○ pit stop</small>
+              <PositionChart rows={rows} upto={lap} color={pal.chart} />
+            </div>
+            <span className="g-hint">Keep scrolling to run the race ↓</span>
+          </div>
+        </section>
+
+        {/* 005 Result. The podium; the verdict and the spread of outcomes. */}
+        <section ref={(el) => { sections.current[4] = el }} className="g-ch" aria-label="Result">
+          <aside className="g-spread" style={{ width: PANEL }}>
+            <div className="g-head"><span className="g-num">005</span><span className="g-word">Result</span></div>
+            <div className="g-verdict"><b>P{finish}</b><span>{me.code} · {teamOf(me).name}<br />{planLabel(plan.compounds, plan.pits)}</span></div>
+            <dl className="g-stats">
+              <div><dt>Expected</dt><dd>P{mine.avgPos.toFixed(1)}</dd></div>
+              <div><dt>Win</dt><dd>{pct(mine.win)}</dd></div>
+              <div><dt>Podium</dt><dd>{pct(mine.podium)}</dd></div>
+              <div><dt>Points</dt><dd>{pct(mine.points)}</dd></div>
+            </dl>
+            <small className="g-ctx">Finishing position over {RUNS} simulated races · ▲ this replay</small>
+            <Histogram positions={mine.positions} thisRace={finish} color={pal.chart} />
+            <p className="g-why">{why(circuit, plan.compounds, cond)}</p>
+          </aside>
+        </section>
+
+        {/* 006 Options. Your plan against the best ones found, and where to stop. */}
+        <section ref={(el) => { sections.current[5] = el }} className="g-ch" aria-label="Options">
+          <aside className="g-spread" style={{ width: PANEL }}>
+            <div className="g-head"><span className="g-num">006</span><span className="g-word">Options</span></div>
+            <small className="g-ctx">Seconds lost against the best plan · average of {RUNS} races</small>
+            <DeltaBars rows={options} color={pal.chart} />
+            <p className="g-verdict-line">
+              {tied ? 'Your plan matches the best one found, within the noise of the model.'
+                : `${planLabel(best.compounds, best.pitLaps)} is ${placeGain > 0.05 ? `${placeGain.toFixed(1)} places better and ` : ''}${Math.abs(timeGain).toFixed(1)} s ${timeGain > 0 ? 'faster' : 'slower'} on average.`}
+            </p>
+            {!tied && <button className="g-fit" onClick={() => raceIt(best)}>[ Race the best plan ↑ ]</button>}
+            <small className="g-ctx">Race time against the lap of your first stop · rest of the plan unchanged</small>
+            <WindowChart points={pitWin.points} best={pitWin.best} mine={plan.pits[0] ?? 0} color={pal.chart} />
+            <button className="g-scroll back" onClick={() => toChapter(0)}>[ Back to 001 ↑ ]</button>
           </aside>
         </section>
       </main>
@@ -141,6 +275,48 @@ export function GarageView() {
       </p>
 
       <Gate entered={entered} onEnter={() => setEntered(true)} />
+    </div>
+  )
+}
+
+/** One line on why the starting tyre suits (or fights) this circuit's real race weather. */
+function why(circuit: Circuit, compounds: Compound[], cond: Conditions) {
+  const perf = COMPOUNDS.map((c) => ({ c, ...tyrePerf(c, cond) }))
+  const fastest = perf.reduce((a, b) => (b.pace < a.pace ? b : a))
+  const first = perf.find((p) => p.c === compounds[0])!
+  const loss = first.pace - fastest.pace
+  return `${circuit.name}'s last race ran at ${cond.track_temperature.toFixed(0)}°C track${cond.wetness > 0.05 ? ' and wet' : ''}. `
+    + (loss < 0.05 ? `${TYRE_NAME[first.c]} was the fastest tyre in those conditions.` : `${TYRE_NAME[first.c]} gives up ${loss.toFixed(1)} s a lap to ${TYRE_NAME[fastest.c].toLowerCase()} there, but lasts ${Math.round(first.life * circuit.race_laps)} laps.`)
+}
+
+/** 003: one row per stint (its laps and tyre), a range per stop, and a hairline timeline of the plan. */
+function Stints({ circuit, compounds, pits, onStint, onPit }: { circuit: Circuit; compounds: Compound[]; pits: number[]; onStint: (i: number, c: Compound) => void; onPit: (i: number, lap: number) => void }) {
+  const laps = circuit.race_laps, ends = [...pits, laps]
+  return (
+    <div className="g-stints">
+      <div className="g-timeline" aria-hidden>
+        {compounds.map((c, i) => {
+          const start = i ? pits[i - 1] : 0
+          return <i key={i} style={{ flexGrow: ends[i] - start, ['--tyre' as string]: TYRE_COLOR[c] }} />
+        })}
+      </div>
+      {compounds.map((c, i) => (
+        <div key={i} className="g-stint">
+          <span className="g-label">Stint {pad(i + 1)} <em>L{i ? pits[i - 1] + 1 : 1}–{ends[i]}</em></span>
+          <div className="g-chips" role="group" aria-label={`Stint ${i + 1} tyre`}>
+            {COMPOUNDS.map((t) => (
+              <button key={t} aria-pressed={c === t} title={TYRE_NAME[t]} onClick={() => onStint(i, t)} style={{ ['--tyre' as string]: TYRE_COLOR[t] }}>{TYRE_LETTER[t]}</button>
+            ))}
+          </div>
+          {i < pits.length && (
+            <label className="g-pit">
+              <span>Stop {i + 1} · lap {pits[i]}</span>
+              <input type="range" min={i ? pits[i - 1] + 1 : 2} max={i < pits.length - 1 ? pits[i + 1] - 1 : laps - 1} value={pits[i]}
+                onChange={(e) => onPit(i, Number(e.target.value))} />
+            </label>
+          )}
+        </div>
+      ))}
     </div>
   )
 }
@@ -165,7 +341,7 @@ function Gate({ entered, onEnter }: { entered: boolean; onEnter: () => void }) {
   )
 }
 
-function TyreDetail({ c, circuit, laps, cond, hasData }: { c: Compound; circuit: string; laps: number; cond: ReturnType<typeof toConditions>; hasData: boolean }) {
+function TyreDetail({ c, circuit, laps, cond, hasData }: { c: Compound; circuit: string; laps: number; cond: Conditions; hasData: boolean }) {
   const info = TYRE_INFO[c]
   const perf = COMPOUNDS.map((x) => ({ x, ...tyrePerf(x, cond) }))
   const best = Math.min(...perf.map((q) => q.pace)), mine = perf.find((q) => q.x === c)!

@@ -13,15 +13,21 @@ import { rackFacing, slotWorld, TyreWall } from './TyreWall'
 
 /** Shared with the page every frame, without re-rendering React. */
 export interface Stage {
-  chapter: number // scroll position in chapters: 0 = 001 Circuit, 1 = 002 Tyres (fractional in between)
+  chapter: number // section index + how far through it: 0 Circuit, 1 Tyres, 2 Strategy, 3 Race, 4 Result, 5 Alternatives
+  hold: number // in the current section, the share of its scroll the camera holds before moving on (the race scrubs)
   pointer: THREE.Vector2 // -1..1, for a little parallax
   hoverTyre: boolean
+  lapFrac: number // where your car is round the lap during the race scrub, 0..1
 }
+export interface PodiumStep { code: string; team: string; colour: string; mine: boolean }
 interface Props {
   circuitId: string; title: string; compound: Compound; preview: Compound; tyresActive: boolean; panelPx: number
+  racing: boolean // 004: the overhead shot would catch the tyre rack's edge, so it steps out
   stage: MutableRefObject<Stage>
   hotspot: RefObject<HTMLElement | null> // DOM label pinned to the front tyre
   onTyres: () => void; onPick: (c: Compound) => void
+  outline: [number, number][] // circuit map, normalised -1..1
+  podium: PodiumStep[] // top three of the replayed race
 }
 
 const CAR_YAW = 0.12 // nose about 25 deg off the home camera: a three-quarter front view, near-side tyres towards us
@@ -50,8 +56,10 @@ export function Showroom(p: Props) {
 
       <Suspense fallback={null}>
         <Garage {...p} />
-        <Title key={p.title} text={p.title} night={pal.night} />
+        <Title key={p.title} text={p.title} night={pal.night} stage={p.stage} />
+        <Podium steps={p.podium} accent={pal.chart} />
       </Suspense>
+      <TrackMap outline={p.outline} stage={p.stage} colour={pal.chart} />
       <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={2} resolution={512} />
       <Floor pal={pal} />
       <Backdrop key={p.circuitId} id={p.circuitId} />
@@ -77,7 +85,7 @@ export function Showroom(p: Props) {
 
 /** The circuit name as giant letters standing on the floor behind the car, rising out of it when it changes.
  *  Measured after layout and scaled to span ~88% of the frame at its distance, whatever the name or window. */
-function Title({ text, night }: { text: string; night: boolean }) {
+function Title({ text, night, stage }: { text: string; night: boolean; stage: MutableRefObject<Stage> }) {
   const ref = useRef<THREE.Group>(null)
   const born = useRef(-1)
   const [width, setWidth] = useState(0) // of the laid-out word at fontSize 1
@@ -93,7 +101,8 @@ function Title({ text, night }: { text: string; night: boolean }) {
     if (!scale) return
     if (born.current < 0) born.current = clock.elapsedTime
     const k = smooth((clock.elapsedTime - born.current) / 1.3)
-    ref.current!.position.y = (k - 1) * scale * 1.1
+    const away = smooth((stage.current.chapter - 1.2) / 0.6) // sinks back into the floor after the tyre chapter
+    ref.current!.position.y = (k - 1 - away) * scale * 1.1
   })
   return (
     <group position={pos} rotation-y={yaw}>
@@ -104,6 +113,68 @@ function Title({ text, night }: { text: string; night: boolean }) {
           {text.toUpperCase()}
         </Text>
       </group>
+    </group>
+  )
+}
+
+// 004: the circuit drawn on the showroom floor around the car, and a dot running your race as you scroll.
+const MAP_R = 4.4 // metres from the car to the edge of the map
+function TrackMap({ outline, stage, colour }: { outline: [number, number][]; stage: MutableRefObject<Stage>; colour: string }) {
+  const group = useRef<THREE.Group>(null), dot = useRef<THREE.Mesh>(null), mat = useRef<THREE.LineBasicMaterial>(null)
+  const { points, lengths, total } = useMemo(() => {
+    const pts = outline.map(([x, z]) => new THREE.Vector3(x * MAP_R, 0.02, z * MAP_R))
+    if (pts.length) pts.push(pts[0].clone())
+    const lengths = [0]
+    for (let i = 1; i < pts.length; i++) lengths.push(lengths[i - 1] + pts[i].distanceTo(pts[i - 1]))
+    return { points: pts, lengths, total: lengths.at(-1) ?? 1 }
+  }, [outline])
+  const geo = useMemo(() => new THREE.BufferGeometry().setFromPoints(points), [points])
+  useEffect(() => () => geo.dispose(), [geo])
+  const glow = useMemo(() => new THREE.Color(colour).multiplyScalar(2.2), [colour])
+  useFrame(() => {
+    const c = stage.current.chapter, show = smooth((c - 2.45) / 0.4) * (1 - smooth((c - 3.85) / 0.3))
+    group.current!.visible = show > 0.01
+    if (mat.current) mat.current.opacity = show
+    const d = stage.current.lapFrac * total
+    let i = 1
+    while (i < lengths.length - 1 && lengths[i] < d) i++
+    const f = (d - lengths[i - 1]) / Math.max(1e-6, lengths[i] - lengths[i - 1])
+    if (points.length > 1) dot.current!.position.lerpVectors(points[i - 1], points[i], THREE.MathUtils.clamp(f, 0, 1))
+  })
+  return (
+    <group ref={group} visible={false}>
+      <lineLoop geometry={geo}><lineBasicMaterial ref={mat} color={glow} transparent toneMapped={false} /></lineLoop>
+      {points[0] && <mesh position={points[0]}><boxGeometry args={[0.04, 0.02, 0.5]} /><meshBasicMaterial color="#f3efe8" toneMapped={false} /></mesh>}
+      <mesh ref={dot}><sphereGeometry args={[0.12, 20, 14]} /><meshBasicMaterial color={glow} toneMapped={false} /></mesh>
+    </group>
+  )
+}
+
+// 005: a polished three-step podium off to the side of the set; your step's edge lights in the accent.
+export const PODIUM = new THREE.Vector3(13.5, 0, -1.5)
+const STEPS = [{ x: -1.75, h: 0.9, n: '2' }, { x: 0, h: 1.3, n: '1' }, { x: 1.75, h: 0.62, n: '3' }]
+function Podium({ steps, accent }: { steps: PodiumStep[]; accent: string }) {
+  const glow = useMemo(() => new THREE.Color(accent).multiplyScalar(2.4), [accent])
+  const order = [steps[1], steps[0], steps[2]] // left to right: P2, P1, P3
+  const aim = useMemo(() => new THREE.Object3D(), []) // a spotlight's target must be in the scene to be followed
+  return (
+    <group position={PODIUM}>
+      <primitive object={aim} position={[0, 0.6, 0]} />
+      <spotLight position={[0, 9, 4]} angle={0.5} penumbra={1} intensity={90} decay={1.4} color="#fff3e6" castShadow target={aim} />
+      {STEPS.map((s, i) => {
+        const who = order[i]
+        return (
+          <group key={s.n} position-x={s.x}>
+            <mesh position-y={s.h / 2} castShadow receiveShadow><boxGeometry args={[1.62, s.h, 1.4]} /><meshStandardMaterial color="#121216" metalness={0.65} roughness={0.32} /></mesh>
+            <Text font={TITLE_FONT} fontSize={s.h * 0.62} anchorX="center" anchorY="middle" position={[0, s.h / 2, 0.71]} color="#efe7da" material-toneMapped={false}>{s.n}</Text>
+            {who && <>
+              <Text font={TITLE_FONT} fontSize={0.42} anchorX="center" anchorY="bottom" position={[0, s.h + 0.02, 0.1]} color="#efe7da" material-toneMapped={false}>{who.code}</Text>
+              <mesh position={[0, s.h + 0.004, 0.5]}><boxGeometry args={[1.0, 0.008, 0.02]} /><meshBasicMaterial color={who.colour} toneMapped={false} /></mesh>
+              {who.mine && <mesh position={[0, 0.02, 0.72]}><boxGeometry args={[1.62, 0.04, 0.02]} /><meshBasicMaterial color={glow} toneMapped={false} /></mesh>}
+            </>}
+          </group>
+        )
+      })}
     </group>
   )
 }
@@ -125,7 +196,7 @@ function Floor({ pal }: { pal: Palette }) {
 }
 
 /** The still car (hold and drag turns it a little) and the tyre wall, which borrows the car's own front wheel. */
-function Garage({ compound, preview, tyresActive, stage, onTyres, onPick }: Props) {
+function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick }: Props) {
   const { scene } = useGLTF(MODEL)
   const gl = useThree((s) => s.gl)
   const [hover, setHover] = useState(false)
@@ -177,7 +248,7 @@ function Garage({ compound, preview, tyresActive, stage, onTyres, onPick }: Prop
           onPointerOut={() => setHover(false)}
           onClick={(e: ThreeEvent<MouseEvent>) => { if (isTyre(e) && e.delta < 6) { e.stopPropagation(); onTyres() } }} />
       </group>
-      <TyreWall template={car.template} picked={preview} fitted={compound} active={tyresActive} onPick={onPick} />
+      <TyreWall template={car.template} picked={preview} fitted={compound} active={tyresActive} hidden={racing} onPick={onPick} />
     </>
   )
 }
@@ -210,31 +281,45 @@ function Lightformers({ pal }: { pal: Palette }) {
   )
 }
 
-// The camera follows the scroll: 001 frames the car, 002 arcs over to the tyre wall and aims at the picked wheel.
-// No free orbit, so the empty side of the world never shows; the pointer only adds a little parallax.
+// The camera follows the scroll from shot to shot: 001 the car, 002 the tyre wall (aimed at the picked wheel),
+// 003 a low side profile, 004 overhead on the floor map, 005 the podium, 006 closer in. There is no free orbit, so
+// the empty side of the world never shows; the pointer only adds a little parallax. `side` is the share of the
+// panel width the projection slides by so the subject sits left of the spread.
+interface Shot { pos: THREE.Vector3; look: THREE.Vector3; side: number }
+const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 function ScrollRig({ stage, preview, panelPx, hotspot, dof }: Props & { dof: RefObject<DepthOfFieldEffect | null> }) {
   const { camera, size } = useThree()
   const pos = useRef(HOME.pos.clone()), look = useRef(HOME.look.clone()), offset = useRef(0)
   useFrame((_, dt) => {
-    const st = stage.current, k = smooth(st.chapter), ease = 1 - Math.exp(-dt * 5)
+    const st = stage.current, ease = 1 - Math.exp(-dt * 5)
     const wheel = slotWorld(preview, true)
-    const wallPos = wheel.clone().addScaledVector(rackFacing(), 4.4).add(new THREE.Vector3(0, 0.45, 0))
-    const p = HOME.pos.clone().lerp(wallPos, k).add(new THREE.Vector3(0, Math.sin(Math.PI * k) * 1.4, 0)) // arc up and over
-    const l = HOME.look.clone().lerp(wheel, k)
+    const shots: Shot[] = [
+      { pos: HOME.pos, look: HOME.look, side: 0 },
+      { pos: wheel.clone().addScaledVector(rackFacing(), 4.4).add(v(0, 0.45, 0)), look: wheel, side: 0.5 },
+      { pos: v(-10.6, 0.9, 4.4), look: v(0, 0.45, 0.2), side: 0.5 },
+      { pos: v(0, 21, 1.4), look: v(0, 0, 0.2), side: 0 }, // near top-down: the map fills the frame, the tyre rack stays out
+      { pos: PODIUM.clone().add(v(0.3, 2.2, 10.6)), look: PODIUM.clone().add(v(0, 1.0, 0)), side: 0.5 },
+      { pos: PODIUM.clone().add(v(3.6, 1.3, 6.4)), look: PODIUM.clone().add(v(-0.4, 0.9, 0)), side: 0.5 },
+    ]
+    const i = Math.min(shots.length - 1, Math.floor(st.chapter)), a = shots[i], b = shots[Math.min(shots.length - 1, i + 1)]
+    const k = smooth((st.chapter - i - st.hold) / Math.max(0.05, 1 - st.hold))
+    const lift = a === b ? 0 : Math.sin(Math.PI * k) * Math.min(1.6, a.pos.distanceTo(b.pos) * 0.12) // arc up and over
+    const p = a.pos.clone().lerp(b.pos, k).add(v(0, lift, 0)), l = a.look.clone().lerp(b.look, k)
+    const calm = i === 0 ? 1 - k : 0 // parallax only on the opening shot
     const right = new THREE.Vector3().subVectors(l, p).cross(THREE.Object3D.DEFAULT_UP).normalize()
-    p.addScaledVector(right, st.pointer.x * 0.35 * (1 - k)).add(new THREE.Vector3(0, st.pointer.y * 0.12 * (1 - k), 0))
+    p.addScaledVector(right, st.pointer.x * 0.35 * calm).add(v(0, st.pointer.y * 0.12 * calm, 0))
     pos.current.lerp(p, ease); look.current.lerp(l, ease)
     camera.position.copy(pos.current); camera.lookAt(look.current)
     if (dof.current) dof.current.cocMaterial.focusDistance = camera.position.distanceTo(look.current) + 1.5
-    // On 002 the projection slides so the wall sits left of the panel.
-    offset.current = THREE.MathUtils.lerp(offset.current, (panelPx / 2) * k, ease)
+    offset.current = THREE.MathUtils.lerp(offset.current, panelPx * THREE.MathUtils.lerp(a.side, b.side, k), ease)
     ;(camera as THREE.PerspectiveCamera).setViewOffset(size.width, size.height, offset.current, 0, size.width, size.height)
     const el = hotspot.current
     if (el) {
       camera.updateMatrixWorld()
-      const v = WHEEL.clone().add(new THREE.Vector3(0.3, 0.75, 0)).applyEuler(YAW).project(camera) // just above the tyre
+      const q = WHEEL.clone().add(v(0.3, 0.75, 0)).applyEuler(YAW).project(camera) // just above the tyre
       el.style.opacity = String(Math.max(0, 1 - st.chapter * 4))
-      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -100%)`
+      el.style.pointerEvents = st.chapter < 0.2 ? 'auto' : 'none'
+      el.style.transform = `translate(${((q.x + 1) / 2) * size.width}px, ${((1 - q.y) / 2) * size.height}px) translate(-50%, -100%)`
     }
   })
   return null

@@ -22,6 +22,20 @@ colour per circuit; numbered chapters you scroll through.
   back to the car on that compound. Pros, cons and ratings are Pirelli's descriptions; lap-time numbers come from a
   demo tyre model.
 
+- **003 Strategy:** a low side profile of the car. Choose 1–3 stops, the tyre for each stint and each pit lap; a
+  hairline timeline shows the plan, and the expected finish and podium chance (30 simulated races) update live,
+  with notes when a plan breaks the rules or fights the weather.
+- **004 Race:** a tall chapter; scrolling scrubs the replay. Overhead, the circuit is drawn on the showroom floor and
+  a dot runs your race; the lap counter, your position, tyre and pit events, and a position-by-lap chart follow.
+- **005 Result:** the camera arrives at a podium with the replay's top three. Your finish, expected finish, win,
+  podium and points chances, the spread of finishing positions across the 30 races, and one line on the weather.
+- **006 Options:** seconds lost against the best plans found (yours highlighted), a one-click "Race the best plan",
+  and the pit window: race time against the lap of your first stop.
+
+All race numbers are demo models (`src/data/mock-*.ts`, `strategy-options.ts`, `insights.ts`, copied from the
+simulator prototype so the two stay independent); swap them for the warehouse tables when they exist. Chart colours
+are one per circuit, checked with the dataviz palette validator against the dark page.
+
 Fonts: Instrument Serif (SIL OFL 1.1, also in `public/fonts/` for the 3D title), Inter Tight and JetBrains Mono, from
 Google Fonts.
 

@@ -103,7 +103,7 @@ a { color: inherit; }
 .g-fit:disabled { color: var(--ink-3); border-color: var(--rule); cursor: default; }
 
 .g-credit { right: 28px; bottom: 16px; max-width: 60vw; text-align: right; font: 400 9px/1.6 var(--mono); color: var(--ink-3); }
-.ch-1 .g-credit { right: calc(28px + 440px + 28px); }
+.spread-on .g-credit { right: calc(28px + 440px + 28px); }
 
 /* Loading gate */
 .g-gate { inset: 0; z-index: 10 !important; display: grid; place-items: center; align-content: center; gap: 18px; background: #050507;
@@ -120,4 +120,59 @@ a { color: inherit; }
 /* 002: the wall's far wheels fade out under the spread instead of fighting the text */
 .garage::after { content: ''; position: fixed; z-index: 1; top: 0; bottom: 0; right: 0; width: 640px; pointer-events: none; opacity: 0;
   background: linear-gradient(90deg, rgba(5, 5, 7, 0), rgba(5, 5, 7, .86) 38%, rgba(5, 5, 7, .92)); transition: opacity .6s; }
-.garage.ch-1::after { opacity: 1; }
+.garage.spread-on::after { opacity: 1; }
+
+/* 003 Strategy */
+.g-row { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.g-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.g-label em { font: 400 10px var(--mono); font-style: normal; color: var(--ink-3); margin-left: 8px; }
+.g-seg { display: flex; gap: 14px; font: 500 12px var(--mono); }
+.g-seg button { color: var(--ink-3); }
+.g-seg [aria-pressed='true'] { color: var(--ink); }
+.g-stints { display: grid; gap: 10px; }
+.g-timeline { display: flex; gap: 2px; height: 6px; }
+.g-timeline i { background: var(--tyre); border-radius: 1px; min-width: 4px; transition: flex-grow .4s cubic-bezier(.2, .8, .2, 1); }
+.g-stint { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.g-chips { display: flex; gap: 6px; }
+.g-chips button { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--tyre); font: 500 10px var(--mono); color: var(--ink-3); opacity: .55; transition: opacity .2s; }
+.g-chips [aria-pressed='true'] { opacity: 1; color: var(--ink); box-shadow: 0 0 0 3px #050507, 0 0 0 4px var(--tyre); }
+.g-pit { grid-column: 1 / -1; display: grid; gap: 4px; font: 400 10px var(--mono); color: var(--ink-2); text-transform: uppercase; }
+.g-pit input { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: none; cursor: ew-resize; }
+.g-pit input::-webkit-slider-runnable-track { height: 1px; background: var(--rule); }
+.g-pit input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -5px; border-radius: 50%; background: var(--ink); }
+.g-pit input::-moz-range-track { height: 1px; background: var(--rule); }
+.g-pit input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--ink); }
+.g-notes { list-style: none; display: grid; gap: 4px; font-size: 11px; color: var(--ink-2); border-left: 1px solid var(--accent); padding-left: 10px; }
+
+/* 004 Race: a tall section; the overlay sticks while scrolling scrubs the replay */
+.g-race { height: 320vh; scroll-snap-align: start; }
+.g-sticky { position: sticky; top: 0; height: 100vh; padding: 78px 28px 54px; display: grid; grid-template-rows: auto auto 1fr auto auto; pointer-events: none; }
+.g-sticky > * { pointer-events: auto; }
+.g-lap { display: flex; align-items: baseline; gap: 12px; margin-top: 4px; }
+.g-lap b { font: 400 clamp(110px, 15vw, 220px)/.8 var(--serif); letter-spacing: -.03em; }
+.g-lap span { font: italic 34px var(--serif); color: var(--ink-2); }
+.g-now { display: flex; gap: 44px; margin-top: 14px; text-transform: uppercase; }
+.g-now small { display: block; font-size: 10px; letter-spacing: .08em; color: var(--ink-3); }
+.g-now b { font: italic 30px var(--serif); text-transform: none; display: flex; align-items: center; gap: 8px; }
+.g-now b i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--tyre); }
+.g-now .ev { font-size: 22px; color: var(--ink-2); }
+.g-trace { width: min(560px, 42vw); align-self: end; display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.g-hint { justify-self: center; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-top: 10px; }
+
+/* 005 Result, 006 Options */
+.g-verdict { display: flex; align-items: flex-end; gap: 18px; }
+.g-verdict b { font: 400 150px/.78 var(--serif); letter-spacing: -.04em; }
+.g-verdict span { font: 400 11px/1.5 var(--mono); text-transform: uppercase; color: var(--ink-2); padding-bottom: 6px; }
+.g-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0; }
+.g-stats dt { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.g-stats dd { font: 400 30px/1 var(--serif); }
+.g-why { font: italic 18px/1.3 var(--serif); color: var(--ink-2); }
+.g-verdict-line { font: italic 22px/1.2 var(--serif); }
+.g-scroll.back { align-self: flex-start; margin-top: 6px; }
+
+/* Charts */
+.g-chart { position: relative; margin: 0; }
+.g-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.g-tip { position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; white-space: nowrap; padding: 4px 8px;
+  background: #111116; border: 1px solid var(--rule); font: 400 10px var(--mono); color: var(--ink); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
