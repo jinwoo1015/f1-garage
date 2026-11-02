@@ -4,13 +4,13 @@ import { ContactShadows, Environment, Float, Lightformer, MeshReflectorMaterial,
 import { Bloom, DepthOfField, EffectComposer, Noise, SMAA, Vignette } from '@react-three/postprocessing'
 import { BlendFunction, type DepthOfFieldEffect } from 'postprocessing'
 import * as THREE from 'three'
-import { teamOf } from '../data/grid'
+import { DRIVERS, teamOf } from '../data/grid'
 import { stateAt, type RaceSim } from '../data/mock-race'
 import { TYRE_COLOR } from '../data/tyres'
 import type { Compound } from '../data/types'
 import { Backdrop } from './Backdrops'
 import { paletteFor, type Palette } from './places'
-import { compoundUniform, extractWheel, frontWheel, TYRE_PART } from './tyres3d'
+import { compoundUniform, extractWheel, frontWheel, liveryUniforms, TYRE_PART } from './tyres3d'
 import { rackFacing, slotWorld, TyreWall } from './TyreWall'
 
 /** Shared with the page every frame, without re-rendering React. */
@@ -230,7 +230,7 @@ function Floor({ pal }: { pal: Palette }) {
 }
 
 /** The still car (hold and drag turns it a little) and the tyre wall, which borrows the car's own front wheel. */
-function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick }: Props) {
+function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick, myId }: Props) {
   const { scene } = useGLTF(MODEL)
   const gl = useThree((s) => s.gl)
   const [hover, setHover] = useState(false)
@@ -238,7 +238,8 @@ function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick
   const drag = useRef({ active: false, x: 0, base: 0, target: 0, released: 0 })
   const car = useMemo(() => {
     const parts = new Set<THREE.Material>()
-    let sides: THREE.Material | undefined
+    let sides: THREE.Material | undefined, paint: THREE.Material | undefined
+    const ferrariOnly: THREE.Mesh[] = [], number: THREE.Mesh[] = [] // sponsor logos; the #44
     scene.traverse((o) => {
       const m = o as THREE.Mesh
       if (!m.isMesh) return
@@ -246,14 +247,24 @@ function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick
       const mat = m.material as THREE.MeshStandardMaterial
       if (TYRE_PART.test(mat.name)) parts.add(mat)
       if (mat.name === 'tyre_sides') sides = mat
-      if (mat.name === 'sf25_paints') { mat.envMapIntensity = 2.2; mat.roughness = Math.min(mat.roughness, 0.3) } // showroom gloss
+      if (mat.name === 'sf25_paints') { paint = mat; mat.envMapIntensity = 2.2; mat.roughness = Math.min(mat.roughness, 0.3) } // showroom gloss
+      if (/^sf25_(sw_)?decals/.test(mat.name)) ferrariOnly.push(m)
+      if (mat.name === 'numbers') number.push(m)
     })
     const w = frontWheel(scene)
     if (w) WHEEL.copy(w.centre)
     // Cut the wheel out before the car's sidewall gets its uniform, so the copies start clean.
     const template = (scene.userData.wheel as THREE.Group | undefined) ?? (w ? (scene.userData.wheel = extractWheel(scene, w)) : null)
-    return { parts, colour: sides ? compoundUniform(sides) : null, template }
+    return { parts, colour: sides ? compoundUniform(sides) : null, template, livery: paint ? liveryUniforms(paint) : null, ferrariOnly, number }
   }, [scene])
+  // Your driver's team paint: red to body, white to accent; another team's car drops Ferrari's logos and the #44.
+  useEffect(() => {
+    const d = DRIVERS.find((x) => x.driver_id === myId)!, t = teamOf(d), ferrari = t.team_id === 'ferrari'
+    if (car.livery) { car.livery.on.value = ferrari ? 0 : 1; car.livery.body.value.set(t.body); car.livery.accent.value.set(t.accent) }
+    car.ferrariOnly.forEach((m) => (m.visible = ferrari))
+    car.number.forEach((m) => (m.visible = d.number === 44))
+    gl.shadowMap.needsUpdate = true
+  }, [car, myId, gl])
   useEffect(() => { car.colour?.value.set(TYRE_COLOR[compound]) }, [car, compound])
   useEffect(() => { car.parts.forEach((m) => (m as THREE.MeshStandardMaterial).emissive?.set(hover ? '#2a2a2a' : '#000')) }, [car, hover])
   useEffect(() => { stage.current.hoverTyre = hover }, [hover, stage])

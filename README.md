@@ -43,7 +43,8 @@ Google Fonts.
 
 Car model: "2026 Ferrari SF-26" (https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7)
 by Dave Love (https://sketchfab.com/Tyler_Dave), CC BY 4.0. The credit must stay on screen and here
-(`public/models/sf26-LICENSE.txt`). Team and sponsor logos on the livery are trademarks the licence does not cover.
+(`public/models/sf26-LICENSE.txt`). Team and sponsor logos on the livery are trademarks the licence does not cover. Picking another team repaints the
+body in that team's colours (approximations, `src/data/grid.ts`) and hides the Ferrari logos and the #44.
 
 Las Vegas landmarks, all CC BY 4.0 (licences in `public/models/*-LICENSE.txt`):
 "Las Vegas Sign" by sipulitrade (https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af);

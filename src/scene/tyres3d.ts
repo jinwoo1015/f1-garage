@@ -85,3 +85,25 @@ export function wheelFor(template: THREE.Group, colour: THREE.ColorRepresentatio
   })
   return g
 }
+
+export interface Livery { on: { value: number }; body: { value: THREE.Color }; accent: { value: THREE.Color } }
+/**
+ * The SF-26 paint texture is flat Ferrari red with white bands; this repaints red to a team's body colour and
+ * white to its accent, keeping the texture's shading. `on` = 0 shows the original Ferrari paint.
+ * Same userData pattern as compoundUniform, for the same caching reason.
+ */
+export function liveryUniforms(mat: THREE.Material): Livery {
+  const ud = mat.userData as { livery?: Livery }
+  if (ud.livery) return ud.livery
+  const u = (ud.livery = { on: { value: 0 }, body: { value: new THREE.Color() }, accent: { value: new THREE.Color() } })
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uLivOn: u.on, uBody: u.body, uAccent: u.accent })
+    sh.fragmentShader = 'uniform float uLivOn; uniform vec3 uBody, uAccent;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 src = diffuseColor.rgb;
+      float red = smoothstep(.12, .3, src.r - max(src.g, src.b)), white = smoothstep(.55, .8, min(src.r, min(src.g, src.b)));
+      vec3 painted = mix(mix(src, uBody * clamp(src.r / .4, .6, 1.2), red), uAccent * clamp(min(src.r, min(src.g, src.b)) / .9, .6, 1.1), white);
+      diffuseColor.rgb = mix(src, painted, uLivOn);`)
+  }
+  mat.needsUpdate = true
+  return u
+}
