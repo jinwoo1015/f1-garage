@@ -1,0 +1,7 @@
+node_modules
+dist
+*.tsbuildinfo
+# raw model downloads; the app ships the compressed public/models/*.glb
+models-src/
+# root .gitignore ignores data/ for pipeline output; this folder is source
+!src/data/
