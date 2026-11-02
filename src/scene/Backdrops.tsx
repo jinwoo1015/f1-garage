@@ -168,6 +168,8 @@ function Wheel({ R = 18, gondolas = 24, rim = '#ffffff', glow = 2 }) {
 // landmark without a file falls back to its hand-built version, so the scene works before the downloads arrive.
 const FILES = import.meta.glob('../assets/landmarks/*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const landmarkUrl = (name: string): string | undefined => FILES[`../assets/landmarks/${name}.glb`]
+// The app opens on the studio, so fetch the landmarks during the loading gate rather than on the first circuit.
+Object.values(FILES).forEach((u) => useGLTF.preload(u))
 
 /** A downloaded model, scaled to a real-world height, set on the ground and centred; yaw turns its front to the car. */
 function LandmarkModel({ url, height, yaw = 0, glow = 0 }: { url: string; height: number; yaw?: number; glow?: number }) {
@@ -392,6 +394,22 @@ function Monza() {
   )
 }
 
+// 001 Team: a dark cyclorama with tall light strips and an overhead light ring, nothing that says "a circuit".
+const STRIPS = Array.from({ length: 13 }, (_, i) => -84 + i * 14)
+function Studio() {
+  const k = useContext(KitCtx)
+  return (
+    <>
+      <mesh position-y={9}><cylinderGeometry args={[24, 24, 18, 96, 1, true]} /><meshStandardMaterial color="#121318" roughness={0.85} side={THREE.BackSide} /></mesh>
+      {STRIPS.map((a) => (
+        <Spot key={a} a={a} r={23.6}><mesh position-y={6.5} material={k.glow('#f4efe6', 1.6)}><boxGeometry args={[0.18, 11, 0.05]} /></mesh></Spot>
+      ))}
+      <mesh position-y={12} rotation-x={Math.PI / 2} material={k.glow('#f4efe6', 2.2)}><torusGeometry args={[9, 0.07, 8, 128]} /></mesh>
+      <mesh position-y={0.04} rotation-x={-Math.PI / 2}><ringGeometry args={[23.2, 23.9, 96]} /><meshBasicMaterial color="#2a2b31" toneMapped={false} /></mesh>
+    </>
+  )
+}
+
 function Generic({ p }: { p: Palette }) {
   return (
     <>
@@ -402,7 +420,7 @@ function Generic({ p }: { p: Palette }) {
   )
 }
 
-const SCENES: Record<string, () => ReactNode> = { vegas: Vegas, monaco: Monaco, marina_bay: Singapore, suzuka: Suzuka, silverstone: Silverstone, monza: Monza }
+const SCENES: Record<string, () => ReactNode> = { showroom: Studio, vegas: Vegas, monaco: Monaco, marina_bay: Singapore, suzuka: Suzuka, silverstone: Silverstone, monza: Monza }
 
 /** Sky dome and the circuit's landmarks, which grow out of the ground when the circuit changes. */
 export function Backdrop({ id }: { id: string }) {
@@ -419,7 +437,7 @@ export function Backdrop({ id }: { id: string }) {
   return (
     <KitCtx.Provider value={kit}>
       <Sky p={p} />
-      {p.night && <Stars radius={700} depth={60} count={2500} factor={18} fade speed={0.3} />}
+      {p.night && id !== 'showroom' && <Stars radius={700} depth={60} count={2500} factor={18} fade speed={0.3} />}
       <group ref={rise}>{Scene ? <Scene /> : <Generic p={p} />}</group>
     </KitCtx.Provider>
   )

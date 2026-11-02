@@ -15,7 +15,8 @@ colour per circuit; numbered chapters you scroll through.
 
 - **Gate:** a loading counter, then `[ Enter ]`.
 - **001 Team:** pick one of the eleven teams, then one of its two drivers (big cards). The car repaints in the team's
-  colours, the team name stands behind it, and every strategy number after this is run for that driver.
+  colours in a neutral studio, the team name stands behind it, and every strategy number after this is run for that
+  driver; the circuit's world only appears from 002.
   Hold and drag turns the car a little (it eases back).
 - **002 Circuit:** `[ ← ]` / `[ → ]` (or the arrow keys) change circuit; the name rises out of the floor. Below it, one
   card per real race at the circuit (2023 onwards): pick one and its OpenF1 weather (track, air, rain, wind) drives the

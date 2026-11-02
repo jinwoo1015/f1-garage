@@ -17,6 +17,8 @@ const P: Record<string, Palette> = {
   monaco: { ...DAY, top: '#4f6f9a', horizon: '#f2c98f', key: '#ffd39a', accent: '#ff8a3d', fog: [160, 700], chart: '#ee5c28' },
   suzuka: { ...DAY, top: '#2b2f5c', horizon: '#ff9a62', key: '#ffb37a', keyI: 1.6, accent: '#ff5a1f', exposure: 0.85, chart: '#ee5c28' },
   silverstone: { ...DAY, top: '#7d8794', horizon: '#c3c8cd', ground: '#2f3a2c', key: '#eef2f6', keyI: 1.4, accent: '#3b82f6', fog: [80, 420], chart: '#3b82f6' },
+  // 001 Team: a neutral studio before any circuit is picked (not a circuit id, so it has no landmarks or credits).
+  showroom: { ...NIGHT, top: '#0a0b0e', horizon: '#16171c', ground: '#0b0c0f', fog: [30, 110], key: '#f4efe6', keyI: 1.4, accent: '#f3efe8', lit: '#f4efe6', exposure: 1.05 },
   monza: { ...DAY, top: '#3d7cc9', horizon: '#e9e2c8', key: '#fff0d2', accent: '#16a34a', chart: '#16a34a' },
 }
 export const paletteFor = (id: string) => P[id] ?? (NIGHT_RACES.has(id) ? NIGHT : DAY)
