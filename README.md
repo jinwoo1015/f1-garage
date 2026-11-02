@@ -21,14 +21,16 @@ colour per circuit; numbered chapters you scroll through.
 - **002 Circuit:** `[ ← ]` / `[ → ]` (or the arrow keys) change circuit; the name rises out of the floor. Below it, one
   card per real race at the circuit (2023 onwards): pick one and its OpenF1 weather (track, air, rain, wind) drives the
   tyre and strategy numbers. The camera never orbits freely, so the empty side of the world stays out of shot.
-- **003 Tyres:** scrolling (or clicking a tyre) arcs the camera over to the tyre wall: five copies of the car's own
-  front wheel, one per compound. Pick one (list, wheel, or arrow keys) and it slides onto a turntable; **Fit** scrolls
-  back to the car on that compound. Pros, cons and ratings are Pirelli's descriptions; lap-time numbers come from a
-  demo tyre model.
+- **003 Tyre overview:** scrolling (or clicking the tyre pin) arcs the camera over to the tyre wall: five copies of the
+  car's own front wheel, one per compound. Browse them (list, wheel, or arrow keys) and the picked one slides onto a
+  turntable with Pirelli's pros, cons and ratings and the demo tyre model's pace and life here. Nothing is fitted
+  here: the tyre for each stint is chosen in 004.
 
-- **004 Strategy:** a low side profile of the car beside a strategy desk: the race's readings and tyre outlook, 1–3
-  stops with the tyre for each stint and each pit lap, expected finish, podium and points chances and seconds against
-  the best plan (30 simulated races, live), rule and weather notes, and the three best plans here with **Use**.
+- **004 Strategy:** a low side profile of the car beside a strategy desk: the race's readings and tyre outlook; the
+  recommended plan for 1, 2 and 3 stops (expected finish, podium chance, share of past starts with that many stops,
+  **Use**); 1–3 stops with the tyre for each stint and each pit lap; a by-lap chart of which tyres the field has run
+  here with your plan underneath; expected finish, podium and points chances and seconds against the best plan
+  (30 simulated races, live) and rule and weather notes. The history is demo data until the warehouse stints load.
 - **005 Race:** a tall chapter; scrolling scrubs the replay. Overhead, the circuit is drawn on the showroom floor and
   every car runs it in its team colour, yours larger and labelled; the lap counter, your position, tyre and pit
   events, and a position-by-lap chart follow.

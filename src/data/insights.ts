@@ -1,6 +1,7 @@
 // DEMO MODEL. Derived views over the mock race for the insight chapters; the shapes stay when the warehouse
 // laps replace simulateRace.
 import { compoundAt, leaderboard, timeAt, type RaceSim } from './mock-race'
+import { buildStints, historicalStrategies } from './mock-simulator'
 import { outcome } from './strategy-options'
 import type { Conditions } from './tyre-model'
 import type { Circuit, Compound } from './types'
@@ -36,4 +37,31 @@ export function pitWindow(circuit: Circuit, myId: string, compounds: Compound[],
   }
   const min = Math.min(...raw.map((r) => r.time))
   return { points: raw.map((r) => ({ lap: r.lap, delta: r.time - min })), best: raw.find((r) => r.time === min)!.lap }
+}
+
+const LETTER_TO: Record<string, Compound> = { S: 'SOFT', M: 'MEDIUM', H: 'HARD', I: 'INTERMEDIATE', W: 'WET' }
+export interface UsageLap { lap: number; share: Partial<Record<Compound, number>> } // share of starts on each tyre, sums to 1
+
+/** How the field has run this circuit: for each lap, the share of historical starts on each compound. */
+export function tyreUsageByLap(circuit: Circuit): UsageLap[] {
+  const laps = circuit.race_laps, { strategies } = historicalStrategies(circuit)
+  const total = strategies.reduce((a, s) => a + s.starts, 0)
+  const rows: UsageLap[] = Array.from({ length: laps }, (_, i) => ({ lap: i + 1, share: {} }))
+  for (const s of strategies) {
+    for (const st of buildStints(laps, s.signature.split('-').map((l) => LETTER_TO[l]), s.typical_pit_laps)) {
+      for (let lap = st.lap_start; lap <= st.lap_end; lap++) {
+        const sh = rows[lap - 1].share
+        sh[st.compound] = (sh[st.compound] ?? 0) + s.starts / total
+      }
+    }
+  }
+  return rows
+}
+
+/** Share of historical starts by number of stops. */
+export function stopsShare(circuit: Circuit): Record<number, number> {
+  const { strategies } = historicalStrategies(circuit), total = strategies.reduce((a, s) => a + s.starts, 0)
+  const out: Record<number, number> = {}
+  for (const s of strategies) out[s.stops] = (out[s.stops] ?? 0) + s.starts / total
+  return out
 }

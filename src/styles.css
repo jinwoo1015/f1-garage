@@ -181,12 +181,14 @@ body[data-ring='on'] .world canvas { cursor: none; }
 .g-kpis dd { font-size: 26px; }
 .g-top3 { display: grid; gap: 6px; }
 .g-top3 ol { list-style: none; }
-.g-top3 li { display: grid; grid-template-columns: 24px 1fr 44px 40px 64px; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); font: 400 11px var(--mono); color: var(--ink-2); }
+.g-top3 li { display: grid; grid-template-columns: 74px 1fr 36px 32px 48px 48px; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rule); font: 400 11px var(--mono); color: var(--ink-2); }
 .g-top3 li.on { color: var(--ink); }
-.g-top3 small { color: var(--ink-3); font-size: 10px; }
-.g-plan { display: flex; align-items: center; gap: 4px; }
+.g-stopn { display: grid; color: var(--ink); text-transform: uppercase; font-size: 10px; letter-spacing: .04em; }
+.g-stopn em { font-style: normal; font-size: 9px; color: var(--accent); }
+.g-usage { display: grid; gap: 6px; }
+.g-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
 .g-plan i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--tyre); font-style: normal; font-size: 9px; }
-.g-plan em { font-style: normal; margin-left: 6px; color: var(--ink-3); }
+.g-plan em { flex-basis: 100%; font-style: normal; font-size: 10px; color: var(--ink-3); }
 .g-top3 button { text-align: right; font-size: 10px; color: var(--ink); }
 .g-top3 button:not(:disabled):hover { color: var(--accent); }
 .g-top3 button:disabled { color: var(--ink-3); cursor: default; }
@@ -228,4 +230,6 @@ body[data-ring='on'] .world canvas { cursor: none; }
 .g-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
 .g-tip { position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; white-space: nowrap; padding: 4px 8px;
   background: #111116; border: 1px solid var(--rule); font: 400 10px var(--mono); color: var(--ink); }
+.g-legend { list-style: none; display: flex; gap: 14px; font: 400 10px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.g-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--tyre); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

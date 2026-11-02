@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import type { LapRow, WindowPoint } from '../data/insights'
-import { TYRE_NAME } from '../data/tyres'
+import type { LapRow, UsageLap, WindowPoint } from '../data/insights'
+import { buildStints } from '../data/mock-simulator'
+import { TYRE_COLOR, TYRE_LETTER, TYRE_NAME } from '../data/tyres'
+import type { Compound } from '../data/types'
 
 // Editorial charts on the dark page (#050507), built to the dataviz mark specs: 2px lines, >=8px markers with a
 // 2px surface ring, columns capped at 24px with 4px rounded data-ends, hairline solid grid, selective direct labels,
@@ -20,7 +22,7 @@ function Frame({ h, children, tip, onMove, onLeave, label, table }: {
         {children}
       </svg>
       {tip && <div className="g-tip" style={{ left: `${(tip.x / W) * 100}%`, top: `${(tip.y / h) * 100}%` }}>{tip.text}</div>}
-      <table className="sr">{table}</table>
+      <div className="sr"><table>{table}</table></div>
     </figure>
   )
 }
@@ -139,5 +141,55 @@ export function WindowChart({ points, best, mine, color }: { points: WindowPoint
         <text x={x(mine) + 4} y={T + 6} fill="#f3efe8" fontSize={9} fontFamily="JetBrains Mono, monospace">You · L{mine}</text></>}
       {hv && <line x1={x(hv.lap)} x2={x(hv.lap)} y1={T} y2={h - B} stroke={MUTED} />}
     </Frame>
+  )
+}
+
+const STACK: Compound[] = ['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET'] // bottom to top
+
+/**
+ * 004: which tyre the field has run on each lap here (100% stacked, one column per lap), with your plan as a strip
+ * on the same lap axis underneath. Tyre colours carry identity, so the legend spells out each letter and name.
+ */
+export function UsageChart({ usage, compounds, pits }: { usage: UsageLap[]; compounds: Compound[]; pits: number[] }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const n = usage.length, h = 150, L = 30, R = 6, T = 6, B = 40, ph = h - T - B
+  const bw = (W - L - R) / n, x = (lap: number) => L + (lap - 1) * bw
+  const used = STACK.filter((c) => usage.some((u) => (u.share[c] ?? 0) > 0))
+  const mine = buildStints(n, compounds, pits)
+  const onLap = (lap: number) => mine.find((s) => lap >= s.lap_start && lap <= s.lap_end)?.compound
+  const hv = hover != null ? usage[hover - 1] : null
+  const tipText = (u: UsageLap) => `Lap ${u.lap} · ${used.map((c) => `${TYRE_LETTER[c]} ${Math.round((u.share[c] ?? 0) * 100)}%`).join(' · ')} · you ${TYRE_LETTER[onLap(u.lap) ?? compounds[0]]}`
+  return (
+    <>
+      <ul className="g-legend">{used.map((c) => <li key={c} style={{ ['--tyre' as string]: TYRE_COLOR[c] }}><i />{TYRE_NAME[c]}</li>)}</ul>
+      <Frame h={h} label={`Share of historical starts on each tyre, by lap, ${n} laps`} onLeave={() => setHover(null)}
+        onMove={(px) => setHover(Math.min(n, Math.max(1, Math.floor((px - L) / bw) + 1)))}
+        tip={hv ? { x: x(hv.lap) + bw / 2, y: T, text: tipText(hv) } : null}
+        table={<tbody>{usage.map((u) => <tr key={u.lap}><td>Lap {u.lap}</td>{used.map((c) => <td key={c}>{TYRE_NAME[c]} {Math.round((u.share[c] ?? 0) * 100)}%</td>)}<td>Your plan {onLap(u.lap)}</td></tr>)}</tbody>}>
+        {[0, 0.5, 1].map((v) => (
+          <g key={v}><line x1={L} x2={W - R} y1={T + ph * (1 - v)} y2={T + ph * (1 - v)} stroke={GRID} /><text x={L - 6} y={T + ph * (1 - v) + 3} textAnchor="end" {...axisText}>{v * 100}%</text></g>
+        ))}
+        {usage.map((u) => {
+          let acc = 0
+          return (
+            <g key={u.lap} opacity={hover == null || hover === u.lap ? 1 : 0.55}>
+              {used.map((c) => {
+                const v = u.share[c] ?? 0, y0 = T + ph * (1 - acc - v)
+                acc += v
+                return v > 0 ? <rect key={c} x={x(u.lap) + 0.5} y={y0} width={Math.max(1, bw - 1)} height={Math.max(0, ph * v - 1)} fill={TYRE_COLOR[c]} /> : null
+              })}
+            </g>
+          )
+        })}
+        <text x={L - 6} y={h - B + 16} textAnchor="end" {...axisText}>You</text>
+        {mine.map((st) => (
+          <rect key={st.stint_number} x={x(st.lap_start) + 0.5} y={h - B + 10} width={Math.max(1, (st.lap_end - st.lap_start + 1) * bw - 2)} height={8} rx={2} fill={TYRE_COLOR[st.compound]} />
+        ))}
+        {Array.from({ length: Math.floor(n / 10) + 1 }, (_, i) => Math.max(1, i * 10)).map((lap) => (
+          <text key={lap} x={x(lap) + bw / 2} y={h - 6} textAnchor="middle" {...axisText}>{lap === 1 ? 'L1' : lap}</text>
+        ))}
+        {hv && <line x1={x(hv.lap) + bw / 2} x2={x(hv.lap) + bw / 2} y1={T} y2={h - B + 20} stroke={MUTED} />}
+      </Frame>
+    </>
   )
 }

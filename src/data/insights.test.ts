@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { finishOrder, simulateRace } from './mock-race'
 import { circuits } from './mock-simulator'
-import { pitWindow, positionsByLap } from './insights'
+import { pitWindow, positionsByLap, stopsShare, tyreUsageByLap } from './insights'
 
 const vegas = circuits.find((c) => c.circuit_id === 'vegas')!
 const DRY = { track_temperature: 22, wetness: 0 }
@@ -21,5 +21,12 @@ describe('insights', () => {
     expect(w.points.length).toBeGreaterThan(5)
     expect(Math.min(...w.points.map((p) => p.delta))).toBe(0)
     expect(w.points.find((p) => p.delta === 0)!.lap).toBe(w.best)
+  })
+
+  it('tyre usage: one row a lap, shares sum to 1; stop shares sum to 1', () => {
+    const u = tyreUsageByLap(vegas)
+    expect(u).toHaveLength(vegas.race_laps)
+    for (const r of u) expect(Object.values(r.share).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
+    expect(Object.values(stopsShare(vegas)).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
   })
 })
