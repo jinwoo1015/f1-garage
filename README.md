@@ -22,6 +22,14 @@ Car model: "2026 Ferrari SF-26" (https://sketchfab.com/3d-models/2026-ferrari-sf
 by Dave Love (https://sketchfab.com/Tyler_Dave), CC BY 4.0. The credit must stay on screen and here
 (`public/models/sf26-LICENSE.txt`). Team and sponsor logos on the livery are trademarks the licence does not cover.
 
+Las Vegas landmarks, all CC BY 4.0 (licences in `public/models/*-LICENSE.txt`):
+"Las Vegas Sign" by sipulitrade (https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af);
+"Bellagio, Las Vegas (night lit)", "Luxor, Las Vegas (night lit)" and "Eiffel Tower (night lit)" by Dimiter
+(https://sketchfab.com/Dimitera). The Sphere is drawn in code.
+
+Models are compressed from the Sketchfab glTF downloads in `models-src/<name>/` (not in git) with `npm run models`:
+the car to `public/models/`, landmarks to `src/assets/landmarks/<name>.glb`, which the scene picks up by name.
+
 To rebuild `public/models/sf26.glb` from the Sketchfab glTF download in `models-src/sf26/` (not in git):
 
 ```bash

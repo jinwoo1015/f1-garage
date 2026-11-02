@@ -1,0 +1,11 @@
+Model Information:
+* title:	Las Vegas Sign
+* source:	https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af
+* author:	sipulitrade (https://sketchfab.com/sipulitrader)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Las Vegas Sign" (https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af) by sipulitrade (https://sketchfab.com/sipulitrader) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

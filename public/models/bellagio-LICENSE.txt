@@ -1,0 +1,11 @@
+Model Information:
+* title:	Bellagio, Las Vegas (night lit)
+* source:	https://sketchfab.com/3d-models/bellagio-las-vegas-night-lit-dcbb36f96feb4dbebf665653e910dfbc
+* author:	Dimiter (https://sketchfab.com/Dimitera)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Bellagio, Las Vegas (night lit)" (https://sketchfab.com/3d-models/bellagio-las-vegas-night-lit-dcbb36f96feb4dbebf665653e910dfbc) by Dimiter (https://sketchfab.com/Dimitera) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

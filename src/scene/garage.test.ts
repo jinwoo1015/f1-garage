@@ -1,7 +1,8 @@
+import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { circuits } from '../data/circuits'
 import { COMPOUNDS } from '../data/tyre-model'
-import { LANDMARKS, paletteFor } from './Backdrops'
+import { CREDITS, LANDMARKS, paletteFor } from './Backdrops'
 import { TYRE_INFO } from './tyre-info'
 
 describe('garage content', () => {
@@ -19,5 +20,9 @@ describe('garage content', () => {
       expect(TYRE_INFO[c].cons.length).toBeGreaterThan(0)
       expect(TYRE_INFO[c].ratings.every(([, v]) => v >= 1 && v <= 10)).toBe(true)
     }
+  })
+  it('every bundled landmark model has an on-screen credit (CC BY 4.0)', () => {
+    const files = readdirSync(new URL('../assets/landmarks/', import.meta.url)).filter((f) => f.endsWith('.glb'))
+    expect(Object.values(CREDITS).flat()).toHaveLength(files.length)
   })
 })

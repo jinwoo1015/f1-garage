@@ -149,6 +149,6 @@ nav[aria-label='Views'] button[aria-current='page'] { color: var(--ink); border-
 .g-tyres .cta:disabled { opacity: .45; cursor: default; filter: none; }
 .focus-tyres .g-hero, .focus-tyres .g-menu { opacity: .25; transition: opacity .4s; }
 @keyframes from-bottom { from { opacity: 0; transform: translateY(30px); } }
-.g-credit { right: 22px; bottom: 12px; margin: 0; font: 500 10px var(--mono); letter-spacing: .04em; color: var(--ink-3); }
+.g-credit { right: 22px; bottom: 12px; margin: 0; max-width: 62vw; text-align: right; line-height: 1.6; font: 500 10px var(--mono); letter-spacing: .04em; color: var(--ink-3); }
 .g-credit a { color: var(--ink-2); }
 .focus-tyres .g-credit { right: 464px; }

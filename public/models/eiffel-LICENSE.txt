@@ -1,0 +1,11 @@
+Model Information:
+* title:	Eiffel Tower (night lit)
+* source:	https://sketchfab.com/3d-models/eiffel-tower-night-lit-ba8a39a7219447a0b734a3d17b076d4f
+* author:	Dimiter (https://sketchfab.com/Dimitera)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Eiffel Tower (night lit)" (https://sketchfab.com/3d-models/eiffel-tower-night-lit-ba8a39a7219447a0b734a3d17b076d4f) by Dimiter (https://sketchfab.com/Dimitera) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

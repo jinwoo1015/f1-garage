@@ -183,6 +183,18 @@ function Wheel({ R = 18, gondolas = 24, rim = '#ffffff', glow = 2 }) {
 }
 
 // ---- licensed landmark models ----
+// CC BY 4.0 requires these credits on screen (GarageView shows the current circuit's) and in the README.
+export interface Credit { title: string; url: string; author: string; authorUrl: string }
+const DIMITER = { author: 'Dimiter', authorUrl: 'https://sketchfab.com/Dimitera' }
+export const CREDITS: Record<string, Credit[]> = {
+  vegas: [
+    { title: 'Las Vegas Sign', url: 'https://sketchfab.com/3d-models/las-vegas-sign-a750f99fd63045ec8d8d7b8a59d0a7af', author: 'sipulitrade', authorUrl: 'https://sketchfab.com/sipulitrader' },
+    { title: 'Bellagio, Las Vegas (night lit)', url: 'https://sketchfab.com/3d-models/bellagio-las-vegas-night-lit-dcbb36f96feb4dbebf665653e910dfbc', ...DIMITER },
+    { title: 'Luxor, Las Vegas (night lit)', url: 'https://sketchfab.com/3d-models/luxor-las-vegas-night-lit-7517e308471140bf86e9220d2e12dbfe', ...DIMITER },
+    { title: 'Eiffel Tower (night lit)', url: 'https://sketchfab.com/3d-models/eiffel-tower-night-lit-ba8a39a7219447a0b734a3d17b076d4f', ...DIMITER },
+  ],
+}
+
 // Every GLB in src/assets/landmarks/ (built from models-src/ by `npm run models`) is available by file name; a
 // landmark without a file falls back to its hand-built version, so the scene works before the downloads arrive.
 const FILES = import.meta.glob('../assets/landmarks/*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
@@ -196,10 +208,12 @@ function LandmarkModel({ url, height, yaw = 0, glow = 0 }: { url: string; height
     const b = new THREE.Box3().setFromObject(o), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3())
     const k = height / size.y
     o.position.set(-c.x * k, -b.min.y * k, -c.z * k); o.scale.setScalar(k)
-    // Night-lit models have the lighting painted into their textures; let them glow instead of waiting for our lights.
+    // Models with their own night-light map keep it; others glow from their colour map so they don't sit dark.
     if (glow) o.traverse((n) => {
       const m = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
-      if (m?.map && 'emissive' in m) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = glow }
+      if (!m || !('emissive' in m)) return
+      if (m.emissiveMap) m.emissiveIntensity = glow * 2
+      else if (m.map) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = glow }
     })
     const g = new THREE.Group(); g.rotation.y = yaw; g.add(o)
     return g
@@ -291,17 +305,9 @@ function Vegas() {
   return (
     <>
       <Spot a={15} r={210}><VegasSphere R={22} /></Spot>
-      {/* Strat tower: shaft, pod, needle with an aircraft light */}
-      <Spot a={-4} r={230}>
-        <mesh position-y={42}><cylinderGeometry args={[2.4, 3.6, 84, 16]} /><meshStandardMaterial color="#d9dbe0" roughness={0.4} /></mesh>
-        <mesh position-y={88} material={k.facade('#30343c')}><cylinderGeometry args={[8, 6, 7, 24]} /></mesh>
-        <mesh position-y={91.8} material={k.glow('#00e5ff', 2.4)}><torusGeometry args={[8, 0.25, 6, 48]} /></mesh>
-        <mesh position-y={102}><cylinderGeometry args={[0.3, 0.6, 22, 8]} /><meshStandardMaterial color="#cfd3da" /></mesh>
-        <mesh position-y={113.5} material={k.glow('#ff2020', 4)}><sphereGeometry args={[0.7, 12, 8]} /></mesh>
-      </Spot>
       {/* Luxor pyramid with its sky beam */}
-      <Spot a={27} r={190}>
-        <Landmark name="luxor" height={34} glow={0.6}>
+      <Spot a={-3} r={250}>
+        <Landmark name="luxor" height={40} glow={0.6}>
           <mesh position-y={15} rotation-y={Math.PI / 4}><coneGeometry args={[26, 30, 4]} /><meshStandardMaterial color="#0c0d10" metalness={0.9} roughness={0.15} /></mesh>
         </Landmark>
         <mesh position-y={330}><cylinderGeometry args={[0.8, 1.6, 600, 12, 1, true]} /><meshBasicMaterial color="#cfe3ff" transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
@@ -314,7 +320,7 @@ function Vegas() {
         </Landmark>
       </Spot>
       {/* Bellagio and its fountains; the sign right behind the car says where we are */}
-      <Spot a={-24} r={170}><Landmark name="bellagio" height={70} glow={0.6} /></Spot>
+      <Spot a={-17} r={310}><Landmark name="bellagio" height={52} glow={0.6} /></Spot>
       <Spot a={-9} r={34}><Landmark name="vegas_sign" height={8} glow={0.5} /></Spot>
       <Skyline a0={-92} a1={92} r0={240} r1={380} n={60} h0={22} h1={72} colors={['#1d2230', '#2b2433', '#3a3326', '#232a2a']} seed="vegas"
         crown={['#ff2bd6', '#00e5ff', '#ffd400', '#ff5a1f']} />

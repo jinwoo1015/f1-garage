@@ -5,7 +5,7 @@ import { COMPOUNDS, tyrePerf } from '../data/tyre-model'
 import type { Compound } from '../data/types'
 import { NIGHT_RACES, racesAt, toConditions } from '../data/weather'
 import { TYRE_COLOR, TYRE_LETTER, TYRE_NAME } from '../data/tyres'
-import { LANDMARKS } from './Backdrops'
+import { CREDITS, LANDMARKS } from './Backdrops'
 import { Showroom, type Focus } from './Showroom'
 import { TYRE_INFO } from './tyre-info'
 
@@ -84,6 +84,9 @@ export function GarageView() {
         Car: <a href="https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7" target="_blank" rel="noreferrer">“2026 Ferrari SF-26”</a> by{' '}
         <a href="https://sketchfab.com/Tyler_Dave" target="_blank" rel="noreferrer">Dave Love</a>,{' '}
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+        {(CREDITS[circuit.circuit_id] ?? []).map((c) => (
+          <span key={c.url}> · <a href={c.url} target="_blank" rel="noreferrer">“{c.title}”</a> by <a href={c.authorUrl} target="_blank" rel="noreferrer">{c.author}</a></span>
+        ))}
       </p>
       {focus === 'home' && <p className="g-hint"><kbd>←</kbd><kbd>→</kbd> circuit · drag to look around · click a tyre</p>}
 
