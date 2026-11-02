@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, Suspense, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Stars } from '@react-three/drei'
+import { Stars, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { rng } from '../data/circuits'
 import { NIGHT_RACES } from '../data/weather'
@@ -182,24 +182,108 @@ function Wheel({ R = 18, gondolas = 24, rim = '#ffffff', glow = 2 }) {
   )
 }
 
+// ---- licensed landmark models ----
+// Every GLB in src/assets/landmarks/ (built from models-src/ by `npm run models`) is available by file name; a
+// landmark without a file falls back to its hand-built version, so the scene works before the downloads arrive.
+const FILES = import.meta.glob('../assets/landmarks/*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+const landmarkUrl = (name: string): string | undefined => FILES[`../assets/landmarks/${name}.glb`]
+
+/** A downloaded model, scaled to a real-world height, set on the ground and centred; yaw turns its front to the car. */
+function LandmarkModel({ url, height, yaw = 0, glow = 0 }: { url: string; height: number; yaw?: number; glow?: number }) {
+  const { scene } = useGLTF(url)
+  const obj = useMemo(() => {
+    const o = scene.clone(true)
+    const b = new THREE.Box3().setFromObject(o), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3())
+    const k = height / size.y
+    o.position.set(-c.x * k, -b.min.y * k, -c.z * k); o.scale.setScalar(k)
+    // Night-lit models have the lighting painted into their textures; let them glow instead of waiting for our lights.
+    if (glow) o.traverse((n) => {
+      const m = (n as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+      if (m?.map && 'emissive' in m) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = glow }
+    })
+    const g = new THREE.Group(); g.rotation.y = yaw; g.add(o)
+    return g
+  }, [scene, height, yaw, glow])
+  return <primitive object={obj} />
+}
+
+/** The downloaded model when its file exists, otherwise the hand-built fallback. */
+function Landmark({ name, height, yaw, glow, children }: { name: string; height: number; yaw?: number; glow?: number; children?: ReactNode }) {
+  const url = landmarkUrl(name)
+  return url ? <Suspense fallback={null}><LandmarkModel url={url} height={height} yaw={yaw} glow={glow} /></Suspense> : <>{children}</>
+}
+
 // ---- circuits ----
 
+// The Sphere's LED skin cycles through the content it is known for. Each is an equirect canvas; u = 0.25 faces the
+// car (local +z of the Spot), so that is where each picture is centred.
+const SPHERE_W = 2048, SPHERE_H = 1024, FRONT = SPHERE_W * 0.25
+function sphereCanvas(draw: (x: CanvasRenderingContext2D) => void) {
+  const cv = document.createElement('canvas'); cv.width = SPHERE_W; cv.height = SPHERE_H
+  draw(cv.getContext('2d')!)
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  return t
+}
+const eye = () => sphereCanvas((x) => {
+  x.fillStyle = '#f1ece4'; x.fillRect(0, 0, SPHERE_W, SPHERE_H)
+  const r = rng('veins'); x.strokeStyle = 'rgba(190,40,40,.35)'; x.lineWidth = 3
+  for (let i = 0; i < 60; i++) { // bloodshot veins creeping in from the edges of the white
+    let px = FRONT + (r() - 0.5) * 900, py = SPHERE_H / 2 + (r() - 0.5) * 700
+    x.beginPath(); x.moveTo(px, py)
+    for (let k = 0; k < 6; k++) { px += (FRONT - px) * 0.12 + (r() - 0.5) * 40; py += (SPHERE_H / 2 - py) * 0.12 + (r() - 0.5) * 40; x.lineTo(px, py) }
+    x.stroke()
+  }
+  const iris = x.createRadialGradient(FRONT, SPHERE_H / 2, 40, FRONT, SPHERE_H / 2, 230)
+  iris.addColorStop(0, '#0a2a1c'); iris.addColorStop(0.35, '#1f8a5a'); iris.addColorStop(0.75, '#3fb4d8'); iris.addColorStop(1, '#0d2033')
+  x.fillStyle = iris; x.beginPath(); x.ellipse(FRONT, SPHERE_H / 2, 230, 230, 0, 0, Math.PI * 2); x.fill()
+  x.strokeStyle = 'rgba(255,255,255,.12)'; x.lineWidth = 2
+  for (let a = 0; a < Math.PI * 2; a += 0.06) { x.beginPath(); x.moveTo(FRONT + Math.cos(a) * 90, SPHERE_H / 2 + Math.sin(a) * 90); x.lineTo(FRONT + Math.cos(a) * 225, SPHERE_H / 2 + Math.sin(a) * 225); x.stroke() }
+  x.fillStyle = '#050505'; x.beginPath(); x.ellipse(FRONT, SPHERE_H / 2, 90, 90, 0, 0, Math.PI * 2); x.fill()
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.ellipse(FRONT - 60, SPHERE_H / 2 - 70, 34, 26, -0.5, 0, Math.PI * 2); x.fill()
+})
+const earth = () => sphereCanvas((x) => {
+  x.fillStyle = '#0b3d7a'; x.fillRect(0, 0, SPHERE_W, SPHERE_H)
+  const r = rng('continents')
+  for (let i = 0; i < 26; i++) { // blobby continents from overlapping ellipses
+    const cx = r() * SPHERE_W, cy = SPHERE_H * (0.2 + r() * 0.6), s = 60 + r() * 140
+    x.fillStyle = r() > 0.4 ? '#2f7a3a' : '#8a7a4a'
+    for (let k = 0; k < 9; k++) { x.beginPath(); x.ellipse(cx + (r() - 0.5) * s * 2, cy + (r() - 0.5) * s, s * (0.4 + r() * 0.6), s * (0.3 + r() * 0.5), r() * 3, 0, Math.PI * 2); x.fill() }
+  }
+  x.fillStyle = '#eef4f8'; x.fillRect(0, 0, SPHERE_W, 70); x.fillRect(0, SPHERE_H - 70, SPHERE_W, 70) // ice caps
+  x.fillStyle = 'rgba(255,255,255,.45)'
+  for (let i = 0; i < 140; i++) { x.beginPath(); x.ellipse(r() * SPHERE_W, r() * SPHERE_H, 30 + r() * 90, 8 + r() * 18, r() * 0.6 - 0.3, 0, Math.PI * 2); x.fill() }
+})
+const grandPrix = () => sphereCanvas((x) => {
+  const g = x.createLinearGradient(0, 0, 0, SPHERE_H); g.addColorStop(0, '#2a0004'); g.addColorStop(0.5, '#e10600'); g.addColorStop(1, '#2a0004')
+  x.fillStyle = g; x.fillRect(0, 0, SPHERE_W, SPHERE_H)
+  for (let i = 0; i < SPHERE_W / 32; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#fff' : '#111'; x.fillRect(i * 32, 700 + j * 32, 32, 32) }
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'
+  x.font = '900 italic 150px "Titillium Web", sans-serif'; x.fillText('LAS VEGAS', FRONT, 430)
+  x.font = '700 64px "Titillium Web", sans-serif'; x.fillText('G R A N D   P R I X', FRONT, 560)
+  x.fillText('LAS VEGAS', FRONT + SPHERE_W / 2, 470) // the far side, for anyone who orbits round
+})
+
 function VegasSphere({ R = 16 }) {
+  const tex = useMemo(() => [eye(), earth(), grandPrix()], [])
+  useEffect(() => () => tex.forEach((t) => t.dispose()), [tex])
   const mat = useMemo(() => new THREE.ShaderMaterial({
-    uniforms: { t: { value: 0 } }, toneMapped: false,
+    uniforms: { t: { value: 0 }, a: { value: tex[0] }, b: { value: tex[1] }, c: { value: tex[2] } }, toneMapped: false, fog: false,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform float t; varying vec2 vUv;
+    fragmentShader: `uniform float t; uniform sampler2D a, b, c; varying vec2 vUv;
       void main(){
-        vec2 led = fract(vUv * vec2(220., 110.)) - .5;
-        float dotMask = smoothstep(.5, .2, length(led));
-        vec3 a = vec3(1., .17, .84), b = vec3(0., .9, 1.), c = vec3(1., .83, 0.);
-        float k = sin(vUv.y * 9. + t * .8) * .5 + .5, m = sin(vUv.x * 18. - t * .5) * .5 + .5;
-        vec3 col = mix(mix(a, b, k), c, m * m * .6);
-        gl_FragColor = vec4(col * (.4 + 2.2 * dotMask), 1.);
+        // 9 s per picture with a 1.5 s crossfade; the earth slowly turns.
+        float phase = mod(t / 9., 3.), w = smoothstep(.83, 1., fract(phase));
+        vec2 uvE = vec2(vUv.x + t * .01, vUv.y);
+        vec3 pa = texture2D(a, vUv).rgb, pb = texture2D(b, uvE).rgb, pc = texture2D(c, vUv).rgb;
+        vec3 now = phase < 1. ? pa : phase < 2. ? pb : pc, next = phase < 1. ? pb : phase < 2. ? pc : pa;
+        vec3 col = mix(now, next, w);
+        vec2 led = fract(vUv * vec2(640., 320.)) - .5; // the LED pucks
+        float dotMask = smoothstep(.5, .25, length(led));
+        gl_FragColor = vec4(col * (.25 + 1.25 * dotMask), 1.);
       }`,
-  }), [])
+  }), [tex])
   useFrame((_, dt) => { mat.uniforms.t.value += dt })
-  return <mesh position-y={R * 0.85} material={mat}><sphereGeometry args={[R, 64, 48]} /></mesh>
+  return <mesh position-y={R * 0.85} material={mat}><sphereGeometry args={[R, 96, 64]} /></mesh>
 }
 
 function Vegas() {
@@ -215,16 +299,23 @@ function Vegas() {
         <mesh position-y={102}><cylinderGeometry args={[0.3, 0.6, 22, 8]} /><meshStandardMaterial color="#cfd3da" /></mesh>
         <mesh position-y={113.5} material={k.glow('#ff2020', 4)}><sphereGeometry args={[0.7, 12, 8]} /></mesh>
       </Spot>
-      {/* Pyramid with its sky beam */}
+      {/* Luxor pyramid with its sky beam */}
       <Spot a={27} r={190}>
-        <mesh position-y={15} rotation-y={Math.PI / 4}><coneGeometry args={[26, 30, 4]} /><meshStandardMaterial color="#0c0d10" metalness={0.9} roughness={0.15} /></mesh>
+        <Landmark name="luxor" height={34} glow={0.6}>
+          <mesh position-y={15} rotation-y={Math.PI / 4}><coneGeometry args={[26, 30, 4]} /><meshStandardMaterial color="#0c0d10" metalness={0.9} roughness={0.15} /></mesh>
+        </Landmark>
         <mesh position-y={330}><cylinderGeometry args={[0.8, 1.6, 600, 12, 1, true]} /><meshBasicMaterial color="#cfe3ff" transparent opacity={0.28} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
       </Spot>
-      {/* Eiffel replica: a lattice cone with lit decks */}
+      {/* Paris Las Vegas' Eiffel Tower */}
       <Spot a={2} r={185}>
-        <mesh position-y={24}><coneGeometry args={[11, 48, 4, 14, true]} /><meshBasicMaterial color={new THREE.Color('#ffcf7a').multiplyScalar(1.6)} wireframe toneMapped={false} /></mesh>
-        {[12, 26].map((y) => <mesh key={y} position-y={y} material={k.glow('#ffcf7a', 1.4)}><boxGeometry args={[18 - y * 0.35, 0.8, 18 - y * 0.35]} /></mesh>)}
+        <Landmark name="eiffel" height={52} glow={0.8}>
+          <mesh position-y={24}><coneGeometry args={[11, 48, 4, 14, true]} /><meshBasicMaterial color={new THREE.Color('#ffcf7a').multiplyScalar(1.6)} wireframe toneMapped={false} /></mesh>
+          {[12, 26].map((y) => <mesh key={y} position-y={y} material={k.glow('#ffcf7a', 1.4)}><boxGeometry args={[18 - y * 0.35, 0.8, 18 - y * 0.35]} /></mesh>)}
+        </Landmark>
       </Spot>
+      {/* Bellagio and its fountains; the sign right behind the car says where we are */}
+      <Spot a={-24} r={170}><Landmark name="bellagio" height={70} glow={0.6} /></Spot>
+      <Spot a={-9} r={34}><Landmark name="vegas_sign" height={8} glow={0.5} /></Spot>
       <Skyline a0={-92} a1={92} r0={240} r1={380} n={60} h0={22} h1={72} colors={['#1d2230', '#2b2433', '#3a3326', '#232a2a']} seed="vegas"
         crown={['#ff2bd6', '#00e5ff', '#ffd400', '#ff5a1f']} />
     </>
