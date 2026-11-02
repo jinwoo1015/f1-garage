@@ -21,6 +21,7 @@ interface Props {
 
 const CAR_YAW = 0.12 // nose about 25 deg off the home camera: a three-quarter front view, near-side tyres towards us
 const YAW = new THREE.Euler(0, CAR_YAW, 0)
+const LOOK_AROUND = 0.4 // radians either side of the framed shot (about 23 deg)
 // "2026 Ferrari SF-26" by Dave Love (sketchfab.com/Tyler_Dave), CC BY 4.0; compressed from models-src/sf26 (see README).
 const MODEL = '/models/sf26.glb'
 useGLTF.preload(MODEL)
@@ -158,8 +159,14 @@ function Rig({ focus, preview, panelPx, hotspot }: { focus: Focus; preview: Comp
 
   useEffect(() => {
     const c = ctl.current!
-    c.minDistance = focus === "home" ? 6 : 1.8; c.maxDistance = focus === "home" ? 18 : 7
-    c.maxPolarAngle = Math.PI / 2.05; c.smoothTime = 0.55
+    // Look around the shot, never away from it: the dressed part of the world is only what the shot faces.
+    const az = Math.atan2(shot.pos.x - shot.look.x, shot.pos.z - shot.look.z)
+    c.minAzimuthAngle = az - LOOK_AROUND; c.maxAzimuthAngle = az + LOOK_AROUND
+    c.minPolarAngle = 1.2; c.maxPolarAngle = 1.56 // from a little above down to eye level, never under the floor
+    c.minDistance = focus === 'home' ? 8 : 3; c.maxDistance = focus === 'home' ? 13 : 5.5
+    c.mouseButtons.right = CameraControlsImpl.ACTION.NONE // no panning off the set
+    c.touches.two = CameraControlsImpl.ACTION.TOUCH_DOLLY
+    c.smoothTime = 0.55
     c.setLookAt(shot.pos.x, shot.pos.y, shot.pos.z, shot.look.x, shot.look.y, shot.look.z, true)
     idle.current = 0
     const touched = () => { idle.current = 0; moved.current = true }
