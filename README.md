@@ -14,22 +14,26 @@ studio-lit car; the city behind melts into depth-of-field blur; film grain; brac
 colour per circuit; numbered chapters you scroll through.
 
 - **Gate:** a loading counter, then `[ Enter ]`.
-- **001 Circuit:** hold and drag turns the car a little (it eases back). `[ ← ]` / `[ → ]` (or the arrow keys)
-  change circuit; the name rises out of the floor. Track temperature and conditions are real OpenF1 race weather.
-  The camera never orbits freely, so the empty side of the world stays out of shot.
-- **002 Tyres:** scrolling (or clicking a tyre) arcs the camera over to the tyre wall: five copies of the car's own
+- **001 Team:** pick one of the eleven teams, then one of its two drivers (big cards). The car repaints in the team's
+  colours, the team name stands behind it, and every strategy number after this is run for that driver.
+  Hold and drag turns the car a little (it eases back).
+- **002 Circuit:** `[ ← ]` / `[ → ]` (or the arrow keys) change circuit; the name rises out of the floor. Below it, one
+  card per real race at the circuit (2023 onwards): pick one and its OpenF1 weather (track, air, rain, wind) drives the
+  tyre and strategy numbers. The camera never orbits freely, so the empty side of the world stays out of shot.
+- **003 Tyres:** scrolling (or clicking a tyre) arcs the camera over to the tyre wall: five copies of the car's own
   front wheel, one per compound. Pick one (list, wheel, or arrow keys) and it slides onto a turntable; **Fit** scrolls
   back to the car on that compound. Pros, cons and ratings are Pirelli's descriptions; lap-time numbers come from a
   demo tyre model.
 
-- **003 Strategy:** a low side profile of the car. Choose 1–3 stops, the tyre for each stint and each pit lap; a
-  hairline timeline shows the plan, and the expected finish and podium chance (30 simulated races) update live,
-  with notes when a plan breaks the rules or fights the weather.
-- **004 Race:** a tall chapter; scrolling scrubs the replay. Overhead, the circuit is drawn on the showroom floor and
-  a dot runs your race; the lap counter, your position, tyre and pit events, and a position-by-lap chart follow.
-- **005 Result:** the camera arrives at a podium with the replay's top three. Your finish, expected finish, win,
+- **004 Strategy:** a low side profile of the car beside a strategy desk: the race's readings and tyre outlook, 1–3
+  stops with the tyre for each stint and each pit lap, expected finish, podium and points chances and seconds against
+  the best plan (30 simulated races, live), rule and weather notes, and the three best plans here with **Use**.
+- **005 Race:** a tall chapter; scrolling scrubs the replay. Overhead, the circuit is drawn on the showroom floor and
+  every car runs it in its team colour, yours larger and labelled; the lap counter, your position, tyre and pit
+  events, and a position-by-lap chart follow.
+- **006 Result:** the camera arrives at a podium with the replay's top three. Your finish, expected finish, win,
   podium and points chances, the spread of finishing positions across the 30 races, and one line on the weather.
-- **006 Options:** seconds lost against the best plans found (yours highlighted), a one-click "Race the best plan",
+- **007 Options:** seconds lost against the best plans found (yours highlighted), a one-click "Race the best plan",
   and the pit window: race time against the lap of your first stop.
 
 All race numbers are demo models (`src/data/mock-*.ts`, `strategy-options.ts`, `insights.ts`, copied from the

@@ -15,7 +15,7 @@ import { rackFacing, slotWorld, TyreWall } from './TyreWall'
 
 /** Shared with the page every frame, without re-rendering React. */
 export interface Stage {
-  chapter: number // section index + how far through it: 0 Circuit, 1 Tyres, 2 Strategy, 3 Race, 4 Result, 5 Alternatives
+  chapter: number // section index + how far through it: 0 Team, 1 Circuit, 2 Tyres, 3 Strategy, 4 Race, 5 Result, 6 Options
   hold: number // in the current section, the share of its scroll the camera holds before moving on (the race scrubs)
   pointer: THREE.Vector2 // -1..1, for a little parallax
   hoverTyre: boolean
@@ -23,7 +23,7 @@ export interface Stage {
 }
 export interface PodiumStep { code: string; team: string; colour: string; mine: boolean }
 interface Props {
-  circuitId: string; title: string; compound: Compound; preview: Compound; tyresActive: boolean; panelPx: number
+  circuitId: string; title: string; titleFit: number; compound: Compound; preview: Compound; tyresActive: boolean; panelPx: number
   racing: boolean // 004: the overhead shot would catch the tyre rack's edge, so it steps out
   stage: MutableRefObject<Stage>
   hotspot: RefObject<HTMLElement | null> // DOM label pinned to the front tyre
@@ -60,7 +60,7 @@ export function Showroom(p: Props) {
 
       <Suspense fallback={null}>
         <Garage {...p} />
-        <Title key={p.title} text={p.title} night={pal.night} stage={p.stage} />
+        <Title key={p.title} text={p.title} fit={p.titleFit} night={pal.night} stage={p.stage} />
         <Podium steps={p.podium} accent={pal.chart} />
       </Suspense>
       <TrackMap sim={p.sim} myId={p.myId} stage={p.stage} tag={p.tag} colour={pal.chart} />
@@ -89,7 +89,7 @@ export function Showroom(p: Props) {
 
 /** The circuit name as giant letters standing on the floor behind the car, rising out of it when it changes.
  *  Measured after layout and scaled to span ~88% of the frame at its distance, whatever the name or window. */
-function Title({ text, night, stage }: { text: string; night: boolean; stage: MutableRefObject<Stage> }) {
+function Title({ text, fit, night, stage }: { text: string; fit: number; night: boolean; stage: MutableRefObject<Stage> }) {
   const ref = useRef<THREE.Group>(null)
   const born = useRef(-1)
   const [width, setWidth] = useState(0) // of the laid-out word at fontSize 1
@@ -100,12 +100,12 @@ function Title({ text, night, stage }: { text: string; night: boolean; stage: Mu
     return { pos, yaw: Math.atan2(-dir.x, -dir.z), dist: pos.distanceTo(HOME.pos) }
   }, [])
   const frame = 2 * Math.tan(THREE.MathUtils.degToRad(15)) * dist * (size.width / size.height)
-  const scale = width ? Math.min(4.5, (frame * 0.88) / width) : 0
+  const scale = width ? Math.min(4.5, (frame * fit) / width) : 0
   useFrame(({ clock }) => {
     if (!scale) return
     if (born.current < 0) born.current = clock.elapsedTime
     const k = smooth((clock.elapsedTime - born.current) / 1.3)
-    const away = smooth((stage.current.chapter - 1.2) / 0.6) // sinks back into the floor after the tyre chapter
+    const away = smooth((stage.current.chapter - 2.2) / 0.6) // sinks back into the floor after the tyre chapter
     ref.current!.position.y = (k - 1 - away) * scale * 1.1
   })
   return (
@@ -157,7 +157,7 @@ function TrackMap({ sim, myId, stage, tag, colour }: { sim: RaceSim; myId: strin
   }
   const tmp = useMemo(() => ({ p: new THREE.Vector3(), m: new THREE.Matrix4() }), [])
   useFrame(() => {
-    const c = stage.current.chapter, show = smooth((c - 2.45) / 0.4) * (1 - smooth((c - 3.85) / 0.3))
+    const c = stage.current.chapter, show = smooth((c - 3.45) / 0.4) * (1 - smooth((c - 4.85) / 0.3))
     group.current!.visible = show > 0.01
     if (mat.current) mat.current.opacity = show
     if (tag.current) tag.current.style.opacity = String(show)
@@ -270,10 +270,10 @@ function Garage({ compound, preview, tyresActive, racing, stage, onTyres, onPick
   useEffect(() => { stage.current.hoverTyre = hover }, [hover, stage])
   const isTyre = (e: ThreeEvent<PointerEvent | MouseEvent>) => car.parts.has((e.object as THREE.Mesh).material as THREE.Material)
 
-  // Hold and drag anywhere on the first chapter to turn the car up to ~40 degrees; it eases back when let go.
+  // Hold and drag anywhere on the team and circuit chapters to turn the car up to ~40 degrees; it eases back when let go.
   useEffect(() => {
     const el = gl.domElement, d = drag.current
-    const down = (e: PointerEvent) => { if (stage.current.chapter < 0.4) Object.assign(d, { active: true, x: e.clientX, base: d.target }) }
+    const down = (e: PointerEvent) => { if (stage.current.chapter < 1.4) Object.assign(d, { active: true, x: e.clientX, base: d.target }) }
     const move = (e: PointerEvent) => { if (d.active) d.target = THREE.MathUtils.clamp(d.base + (e.clientX - d.x) * 0.005, -0.7, 0.7) }
     const up = () => { if (d.active) { d.active = false; d.released = performance.now() } }
     el.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up)
@@ -345,6 +345,7 @@ function ScrollRig({ stage, preview, panelPx, hotspot, dof }: Props & { dof: Ref
     const st = stage.current, ease = 1 - Math.exp(-dt * 5)
     const wheel = slotWorld(preview, true)
     const shots: Shot[] = [
+      { pos: HOME.pos, look: HOME.look, side: 0.5 }, // team: the car beside the picker, in the team's paint
       { pos: HOME.pos, look: HOME.look, side: 0 },
       { pos: wheel.clone().addScaledVector(rackFacing(), 4.4).add(v(0, 0.45, 0)), look: wheel, side: 0.5 },
       { pos: v(10.4, 0.9, 3.4), look: v(0, 0.45, 0.2), side: 0.5 }, // the car's far side: the move from the wall stays clear of the rack
@@ -356,7 +357,7 @@ function ScrollRig({ stage, preview, panelPx, hotspot, dof }: Props & { dof: Ref
     const k = smooth((st.chapter - i - st.hold) / Math.max(0.05, 1 - st.hold))
     const lift = a === b ? 0 : Math.sin(Math.PI * k) * Math.min(1.6, a.pos.distanceTo(b.pos) * 0.12) // arc up and over
     const p = a.pos.clone().lerp(b.pos, k).add(v(0, lift, 0)), l = a.look.clone().lerp(b.look, k)
-    const calm = i === 0 ? 1 - k : 0 // parallax only on the opening shot
+    const calm = i === 0 ? 1 : i === 1 ? 1 - k : 0 // parallax only on the opening shots
     const right = new THREE.Vector3().subVectors(l, p).cross(THREE.Object3D.DEFAULT_UP).normalize()
     p.addScaledVector(right, st.pointer.x * 0.35 * calm).add(v(0, st.pointer.y * 0.12 * calm, 0))
     pos.current.lerp(p, ease); look.current.lerp(l, ease)
@@ -368,8 +369,9 @@ function ScrollRig({ stage, preview, panelPx, hotspot, dof }: Props & { dof: Ref
     if (el) {
       camera.updateMatrixWorld()
       const q = WHEEL.clone().add(v(0.3, 0.75, 0)).applyEuler(YAW).project(camera) // just above the tyre
-      el.style.opacity = String(Math.max(0, 1 - st.chapter * 4))
-      el.style.pointerEvents = st.chapter < 0.2 ? 'auto' : 'none'
+      const off = Math.abs(st.chapter - 1) // the pin belongs to the circuit chapter
+      el.style.opacity = String(Math.max(0, 1 - off * 4))
+      el.style.pointerEvents = off < 0.2 ? 'auto' : 'none'
       el.style.transform = `translate(${((q.x + 1) / 2) * size.width}px, ${((1 - q.y) / 2) * size.height}px) translate(-50%, -100%)`
     }
   })
