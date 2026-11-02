@@ -152,7 +152,7 @@ export function GarageView() {
 
   return (
     <div className={`garage ch-${chapter} ${spread ? 'spread-on' : ''} ${entered ? 'entered' : ''}`} style={{ ['--accent' as string]: pal.accent, ['--chart' as string]: pal.chart, ['--team' as string]: pickedTeam.colour }}>
-      <Showroom circuitId={chapter === 0 ? 'showroom' : circuit.circuit_id} title={chapter === 0 ? pickedTeam.name : circuit.name} titleFit={chapter === 0 ? 0.62 : 0.88}
+      <Showroom circuitId={chapter === 0 ? 'showroom' : circuit.circuit_id} tint={pickedTeam.colour} title={chapter === 0 ? pickedTeam.name : circuit.name} titleFit={chapter === 0 ? 0.62 : 0.88}
         compound={compound} preview={preview} tyresActive={chapter === TYRES} racing={chapter === RACE}
         panelPx={PANEL} stage={stage} hotspot={hotspot} onTyres={openTyres} onPick={(c) => { setPreview(c); toChapter(TYRES) }}
         sim={sim} myId={id} tag={tag} podium={podium} />

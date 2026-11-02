@@ -394,17 +394,17 @@ function Monza() {
   )
 }
 
-// 001 Team: a dark cyclorama with tall light strips and an overhead light ring, nothing that says "a circuit".
+// 001 Team: a dark cyclorama with tall light strips and an overhead light ring in the team's colour.
 const STRIPS = Array.from({ length: 13 }, (_, i) => -84 + i * 14)
-function Studio() {
+function Studio({ tint = '#f4efe6' }: { tint?: string }) {
   const k = useContext(KitCtx)
   return (
     <>
       <mesh position-y={9}><cylinderGeometry args={[24, 24, 18, 96, 1, true]} /><meshStandardMaterial color="#121318" roughness={0.85} side={THREE.BackSide} /></mesh>
       {STRIPS.map((a) => (
-        <Spot key={a} a={a} r={23.6}><mesh position-y={6.5} material={k.glow('#f4efe6', 1.6)}><boxGeometry args={[0.18, 11, 0.05]} /></mesh></Spot>
+        <Spot key={a} a={a} r={23.6}><mesh position-y={6.5} material={k.glow(tint, 1.6)}><boxGeometry args={[0.18, 11, 0.05]} /></mesh></Spot>
       ))}
-      <mesh position-y={12} rotation-x={Math.PI / 2} material={k.glow('#f4efe6', 2.2)}><torusGeometry args={[9, 0.07, 8, 128]} /></mesh>
+      <mesh position-y={12} rotation-x={Math.PI / 2} material={k.glow(tint, 2.2)}><torusGeometry args={[9, 0.07, 8, 128]} /></mesh>
       <mesh position-y={0.04} rotation-x={-Math.PI / 2}><ringGeometry args={[23.2, 23.9, 96]} /><meshBasicMaterial color="#2a2b31" toneMapped={false} /></mesh>
     </>
   )
@@ -420,10 +420,10 @@ function Generic({ p }: { p: Palette }) {
   )
 }
 
-const SCENES: Record<string, () => ReactNode> = { showroom: Studio, vegas: Vegas, monaco: Monaco, marina_bay: Singapore, suzuka: Suzuka, silverstone: Silverstone, monza: Monza }
+const SCENES: Record<string, () => ReactNode> = { vegas: Vegas, monaco: Monaco, marina_bay: Singapore, suzuka: Suzuka, silverstone: Silverstone, monza: Monza }
 
 /** Sky dome and the circuit's landmarks, which grow out of the ground when the circuit changes. */
-export function Backdrop({ id }: { id: string }) {
+export function Backdrop({ id, tint }: { id: string; tint?: string }) {
   const p = paletteFor(id)
   const kit = useKit(p)
   const rise = useRef<THREE.Group>(null)
@@ -438,7 +438,7 @@ export function Backdrop({ id }: { id: string }) {
     <KitCtx.Provider value={kit}>
       <Sky p={p} />
       {p.night && id !== 'showroom' && <Stars radius={700} depth={60} count={2500} factor={18} fade speed={0.3} />}
-      <group ref={rise}>{Scene ? <Scene /> : <Generic p={p} />}</group>
+      <group ref={rise}>{id === 'showroom' ? <Studio tint={tint} /> : Scene ? <Scene /> : <Generic p={p} />}</group>
     </KitCtx.Provider>
   )
 }

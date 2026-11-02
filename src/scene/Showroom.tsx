@@ -23,7 +23,7 @@ export interface Stage {
 }
 export interface PodiumStep { code: string; team: string; colour: string; mine: boolean }
 interface Props {
-  circuitId: string; title: string; titleFit: number; compound: Compound; preview: Compound; tyresActive: boolean; panelPx: number
+  circuitId: string; tint: string; title: string; titleFit: number; compound: Compound; preview: Compound; tyresActive: boolean; panelPx: number
   racing: boolean // 004: the overhead shot would catch the tyre rack's edge, so it steps out
   stage: MutableRefObject<Stage>
   hotspot: RefObject<HTMLElement | null> // DOM label pinned to the front tyre
@@ -66,7 +66,7 @@ export function Showroom(p: Props) {
       <TrackMap sim={p.sim} myId={p.myId} stage={p.stage} tag={p.tag} colour={pal.chart} />
       <ContactShadows position={[0, 0.005, 0]} opacity={0.85} scale={12} blur={2.4} far={2} resolution={256} />
       <Floor pal={pal} />
-      <Backdrop key={p.circuitId} id={p.circuitId} />
+      <Backdrop key={p.circuitId} id={p.circuitId} tint={p.tint} />
 
       <PerformanceMonitor onDecline={() => { degrade(true); setDpr(1) }} />
       {/* Moving light panels rendered live into the environment map: the streaks that sweep across the paint. */}
