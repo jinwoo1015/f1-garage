@@ -1,7 +1,9 @@
-# F1 Garage (prototype)
+# F1 Garage
 
-A standalone, game-style home screen, separate from the Strategy Simulator in `../dashboard`, so the team can
-compare the two approaches. Nothing here imports from the dashboard; the data it needs is copied into `src/data/`.
+A personal project: an editorial, game-style F1 strategy experience in the browser (React, three.js / React Three
+Fiber). Pick a team and driver, a circuit and a real race's weather, browse the tyres, plan the stints, then scrub
+through the race and read the result. It started as a prototype in a course project and now lives here on its own;
+the history before the split is kept.
 
 ```bash
 npm install
@@ -30,7 +32,7 @@ colour per circuit; numbered chapters you scroll through.
   recommended plan for 1, 2 and 3 stops (expected finish, podium chance, share of past starts with that many stops,
   **Use**); 1–3 stops with the tyre for each stint and each pit lap; a by-lap chart of which tyres the field has run
   here with your plan underneath; expected finish, podium and points chances and seconds against the best plan
-  (30 simulated races, live) and rule and weather notes. The history is demo data until the warehouse stints load.
+  (30 simulated races, live) and rule and weather notes. The history is demo data.
 - **005 Race:** a tall chapter; scrolling scrubs the replay. Overhead, the circuit is drawn on the showroom floor and
   every car runs it in its team colour, yours larger and labelled; the lap counter, your position, tyre and pit
   events, and a position-by-lap chart follow.
@@ -39,8 +41,9 @@ colour per circuit; numbered chapters you scroll through.
 - **007 Options:** seconds lost against the best plans found (yours highlighted), a one-click "Race the best plan",
   and the pit window: race time against the lap of your first stop.
 
-All race numbers are demo models (`src/data/mock-*.ts`, `strategy-options.ts`, `insights.ts`, copied from the
-simulator prototype so the two stay independent); swap them for the warehouse tables when they exist. Chart colours
+Race weather is real (OpenF1, summarised in `src/data/weather.json`). All race numbers are demo models
+(`src/data/mock-*.ts`, `strategy-options.ts`, `insights.ts`), including the "history" of past strategies; swap them for
+real lap and stint data to make the numbers meaningful. Chart colours
 are one per circuit, checked with the dataviz palette validator against the dark page.
 
 Fonts: Instrument Serif (SIL OFL 1.1, also in `public/fonts/` for the 3D title), Inter Tight and JetBrains Mono, from

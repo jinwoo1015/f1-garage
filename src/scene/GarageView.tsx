@@ -274,7 +274,7 @@ export function GarageView() {
             <div className="g-usage">
               <span className="g-label">Tyres by lap · how the field has run {circuit.name}</span>
               <UsageChart usage={usage} compounds={plan.compounds} pits={plan.pits} />
-              <small className="g-ctx">Share of past starts on each tyre per lap · demo history until the warehouse stints load</small>
+              <small className="g-ctx">Share of past starts on each tyre per lap · demo history, not real races</small>
             </div>
             <dl className="g-stats g-kpis">
               <div><dt>Expected</dt><dd>P{mine.avgPos.toFixed(1)}</dd></div>
