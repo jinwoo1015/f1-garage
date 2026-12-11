@@ -47,7 +47,8 @@ colour per circuit; numbered chapters you scroll through.
 - **007 Options:** seconds lost against the best plans found (yours highlighted), a one-click "Race the best plan",
   and the pit window: race time against the lap of your first stop.
 
-Race weather is real (OpenF1, summarised in `src/data/weather.json`). All race numbers are demo models
+Race weather is real (OpenF1, summarised in `src/data/weather.json`). Circuit outlines are converted from
+[bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT) into `src/data/circuits.json`. All race numbers are demo models
 (`src/data/mock-*.ts`, `strategy-options.ts`, `insights.ts`), including the "history" of past strategies; swap them for
 real lap and stint data to make the numbers meaningful. Chart colours
 are one per circuit, checked with the dataviz palette validator against the dark page.
@@ -78,3 +79,8 @@ To rebuild `public/models/sf26.glb` from the Sketchfab glTF download in `models-
 ```bash
 npx @gltf-transform/cli optimize models-src/sf26/scene.gltf public/models/sf26.glb --compress meshopt --texture-compress webp --texture-size 2048 --simplify false
 ```
+
+## License
+
+The code is under the [MIT License](LICENSE). The 3D models (CC BY 4.0), the OpenF1 weather data (CC BY-NC-SA 4.0),
+the circuit outlines (MIT) and the fonts (SIL OFL 1.1) keep their own licences; [LICENSE](LICENSE) lists them.

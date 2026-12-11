@@ -1,0 +1,31 @@
+MIT License
+
+Copyright (c) 2026 Jinwoo Choi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This license covers the source code. Third-party assets keep their own terms:
+- 3D models in public/models/ and src/assets/landmarks/: CC BY 4.0, credited in
+  README.md and public/models/*-LICENSE.txt. Team and sponsor logos on the car
+  livery are trademarks of their owners and are not covered by any licence here.
+- Race weather in src/data/weather.json: summarised from the OpenF1 API,
+  CC BY-NC-SA 4.0, shared under the same terms (non-commercial, with attribution).
+- Circuit outlines in src/data/circuits.json: converted from bacinger/f1-circuits
+  (MIT, https://github.com/bacinger/f1-circuits).
+- Fonts: Instrument Serif in public/fonts/ is under the SIL Open Font License 1.1.
