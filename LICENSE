@@ -19,13 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-This license covers the source code. Third-party assets keep their own terms:
-- 3D models in public/models/ and src/assets/landmarks/: CC BY 4.0, credited in
-  README.md and public/models/*-LICENSE.txt. Team and sponsor logos on the car
-  livery are trademarks of their owners and are not covered by any licence here.
-- Race weather in src/data/weather.json: summarised from the OpenF1 API,
-  CC BY-NC-SA 4.0, shared under the same terms (non-commercial, with attribution).
-- Circuit outlines in src/data/circuits.json: converted from bacinger/f1-circuits
-  (MIT, https://github.com/bacinger/f1-circuits).
-- Fonts: Instrument Serif in public/fonts/ is under the SIL Open Font License 1.1.

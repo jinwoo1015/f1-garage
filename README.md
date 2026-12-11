@@ -83,4 +83,4 @@ npx @gltf-transform/cli optimize models-src/sf26/scene.gltf public/models/sf26.g
 ## License
 
 The code is under the [MIT License](LICENSE). The 3D models (CC BY 4.0), the OpenF1 weather data (CC BY-NC-SA 4.0),
-the circuit outlines (MIT) and the fonts (SIL OFL 1.1) keep their own licences; [LICENSE](LICENSE) lists them.
+the circuit outlines (MIT) and the fonts (SIL OFL 1.1) keep their own licences; [NOTICE](NOTICE) lists them.
