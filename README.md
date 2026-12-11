@@ -1,15 +1,21 @@
 # F1 Garage
 
-A personal project: an editorial, game-style F1 strategy experience in the browser (React, three.js / React Three
-Fiber). Pick a team and driver, a circuit and a real race's weather, browse the tyres, plan the stints, then scrub
-through the race and read the result. It started as a prototype in a course project and now lives here on its own;
-the history before the split is kept.
+An F1 strategy game in the browser, built with React, three.js and React Three Fiber. Pick a team and driver, a
+circuit and a real race's weather, compare the tyres, plan the stints, then scrub through the race and read the result.
+
+[![A 20-second tour of F1 Garage](docs/media/f1-garage.gif)](docs/media/f1-garage.mp4)
+
+*A 20-second tour of the app. Click it to watch the video with sound.*
+
+## Run it
 
 ```bash
 npm install
 npm run dev      # http://localhost:5180
 npm test
 ```
+
+## How it works
 
 Editorial direction after kodeimmersive.com: the circuit name in giant serif letters standing behind a still,
 studio-lit car; the city behind melts into depth-of-field blur; film grain; bracketed corner labels; one accent

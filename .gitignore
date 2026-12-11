@@ -3,3 +3,5 @@ dist
 *.tsbuildinfo
 # raw model downloads; the app ships the compressed public/models/*.glb
 models-src/
+# launch video build files (the finished video lives in docs/media/)
+brag-output/
